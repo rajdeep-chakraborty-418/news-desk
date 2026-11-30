@@ -326,7 +326,7 @@ function syncControls() {
 }
 
 // ---------- Home: Today's Picks, one panel per section with five random stories (Standard: text only; Maximise: the same five with pictures) ----------
-const PICKS_PER_SECTION = 5;
+const PICKS_PER_SECTION = 10;                                         // stories drawn per section: Standard shows the first 3-5, Maximise all ten
 const homeState = { picks: null, generated: null };
 function pickFor(key) {
   const mine = state.items.filter(i => i.sections.includes(key));
@@ -386,7 +386,7 @@ function clead(i) {                                                         // t
   a.append(thumb, h, m);
   return a;
 }
-const SHOWN = { 1: 5, 2: 3, 3: 5 };                                         // stories shown in Standard view per tier; Maximise shows all five
+const SHOWN = { 1: 5, 2: 3, 3: 5 };                                         // stories shown in Standard view per tier; Maximise shows all ten
 function fillPanel(row, picks, tier, max) {
   row.classList.toggle("t" + tier, !max);
   const shown = max ? picks : picks.slice(0, SHOWN[tier] || PICKS_PER_SECTION);
@@ -439,7 +439,7 @@ function renderHome() {
     head.append(txt, shuffle, max, open);
     const row = document.createElement("div"); row.className = "featgrid lrow";
     fillPanel(row, homeState.picks[n] || [], tier, false);
-    const draw = () => fillPanel(row, homeState.picks[n] || [], tier, panel.classList.contains("max"));   // Maximise shows the five, with pictures
+    const draw = () => fillPanel(row, homeState.picks[n] || [], tier, panel.classList.contains("max"));   // Maximise shows the ten, with pictures
     shuffle.onclick = () => { homeState.picks[n] = pickFor(key); draw(); };                                  // only Shuffle changes the set (this panel only)
     panel.addEventListener("panelmax", draw);
     panel.setAttribute("aria-labelledby", h.id); panel.append(head, row); group(tier).append(panel);

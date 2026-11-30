@@ -853,15 +853,15 @@ class HomeAndTabsTest(BrowserBase):
         self.assertEqual(world.locator(".clead").get_attribute("target"), "_blank")
         self.assertEqual(world.locator(".thumb").count(), 3)                      # medium panels show pictures
 
-    def test_maximise_shows_five_and_the_standard_ones_are_the_first_three(self):
+    def test_maximise_shows_ten_and_the_standard_ones_are_the_first_three(self):
         self.home()
         world = self.panel("world")
         std = world.locator(".ctitle").all_inner_texts()
         world.locator(".pmax").click()
         mx = world.locator(".fcard h2").all_inner_texts()
-        self.assertEqual(len(mx), 5)
-        self.assertEqual(mx[:3], std)                                             # the same stories, two more
-        self.assertEqual(world.locator(".fcard .thumb").count(), 5)               # now as five cards with pictures
+        self.assertEqual(len(mx), 10)
+        self.assertEqual(mx[:3], std)                                             # the same stories, seven more
+        self.assertEqual(world.locator(".fcard .thumb").count(), 10)               # now as ten cards with pictures
         world.locator(".pmax").click()                                            # back to Standard
         self.assertEqual(world.locator(".ctitle").all_inner_texts(), std)
         for _ in range(3):                                                        # clicking Maximise/Standard never reshuffles
@@ -874,7 +874,7 @@ class HomeAndTabsTest(BrowserBase):
             world.locator(".shuffle").dispatch_event("click")
             if world.locator(".fcard h2").all_inner_texts() != before: changed = True; break
         self.assertTrue(changed)                                                  # only Shuffle changes the set
-        self.assertEqual(world.locator(".fcard .thumb").count(), 5)               # and the view stays maximised
+        self.assertEqual(world.locator(".fcard .thumb").count(), 10)               # and the view stays maximised
 
     def test_a_panels_shuffle_changes_only_that_panel(self):
         self.home()
