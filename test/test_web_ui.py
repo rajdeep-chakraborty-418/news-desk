@@ -224,9 +224,9 @@ class WebUITest(BrowserBase):
     def test_quick_buttons(self):
         self.open(); self.tab("World Desk")
         texts = self.page.locator("#rquick button").all_inner_texts()
-        self.assertEqual(texts, ["1–50", "51–100", "101–200", "All"])         # 120 articles: nothing at 201+
-        self.page.click("#rquick button:text-is('51–100')")
-        self.assertEqual(self.nums(), list(range(51, 101)))
+        self.assertEqual(texts, ["1–100", "101–120", "All"])               # 120 articles: nothing at 201+
+        self.page.click("#rquick button:text-is('101–120')")
+        self.assertEqual(self.nums(), list(range(101, 121)))
         self.page.click("#rquick button:text-is('All')")
         self.assertEqual(self.tiles(), 120)
 

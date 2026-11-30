@@ -611,9 +611,10 @@ function render() {
   $("rcount").textContent = !total ? "0 matching articles"
     : shown.length ? `Showing ${from}–${from + shown.length - 1} of ${total} matching articles` : `0 of ${total} matching articles`;
   const quick = $("rquick"); quick.replaceChildren();
-  const blocks = [[1, 50], [51, 100], [101, 200], [201, 500], [501, 1000], [1001, 3000], [3001, 5000], [1, MAX]];
+  const blocks = [];                                                 // 1–100, 101–200, 201–300 ... as far as the list goes, then All
+  for (let a = 1; a <= total; a += 100) blocks.push([a, Math.min(a + 99, MAX)]);
+  blocks.push([1, MAX]);
   blocks.forEach(([a, b], n) => {
-    if (a > total && n < blocks.length - 1) return;                  // nothing that far down in this list
     const btn = document.createElement("button"); btn.type = "button";
     btn.textContent = n === blocks.length - 1 ? "All" : `${a}–${b}`;
     btn.setAttribute("aria-pressed", a === from && b === to);
