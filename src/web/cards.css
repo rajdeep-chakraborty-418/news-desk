@@ -46,3 +46,15 @@ a.tile:hover, a.tile:focus-visible { transform: translateY(-2px); box-shadow: 0 
 .grid .tile p { font-size: 12.5px; line-height: 1.35; }
 .grid .orig { font-size: 12px; margin: 0 0 2px; }
 .grid .foot { font-size: 11px; }
+
+/* List view: one compact row per article (picture on the left, headline, then source and age) */
+.grid.list { grid-template-columns: 1fr; gap: 6px; }
+.grid.list a.tile { flex-direction: row; align-items: stretch; }
+.grid.list .thumb { flex: 0 0 132px; aspect-ratio: auto; min-height: 76px; }
+.grid.list .badge { display: none; }
+.grid.list .num { top: 4px; right: auto; left: 4px; }
+.grid.list .body { flex: 1; min-width: 0; padding: 6px 12px; gap: 2px; justify-content: center; }
+.grid.list .tile h2 { font-size: 15.5px; }
+.grid.list .tile p { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.grid.list .foot { margin-top: 0; }
+@media (max-width: 520px) { .grid.list .thumb { flex-basis: 96px; } }

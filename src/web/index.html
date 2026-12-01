@@ -83,6 +83,10 @@
   .rangebar .quick { display: inline-flex; flex-wrap: wrap; gap: 6px; }
   .rangebar .quick button { padding: 3px 10px; font-size: 12px; border-radius: 999px; }
   .rangebar .rcount { margin-left: auto; }
+  .viewbox { display: inline-flex; gap: 0; }
+  .viewbox button { padding: 3px 12px; font-size: 12px; border-radius: 0; }
+  .viewbox button:first-child { border-radius: 999px 0 0 999px; }
+  .viewbox button:last-child { border-radius: 0 999px 999px 0; margin-left: -1px; }
   dialog.notice { max-width: 420px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); padding: 22px 24px; font: 15px/1.5 system-ui, sans-serif; }
   dialog.notice::backdrop { background: rgba(0,0,0,.45); }
   dialog.notice h3 { margin: 0 0 8px; font-size: 17px; }
@@ -144,6 +148,10 @@
         <label>From <input type="number" id="rfrom" min="1" inputmode="numeric" aria-label="First article number"></label>
         <label>To <input type="number" id="rto" min="1" inputmode="numeric" aria-label="Last article number"></label>
         <span class="quick" id="rquick"></span>
+        <span class="viewbox" id="viewbox" role="group" aria-label="Article layout">
+          <button type="button" data-view="grid" aria-pressed="true" title="Large view: picture cards">▦ Large</button>
+          <button type="button" data-view="list" aria-pressed="false" title="List view: one compact row per article">☰ List</button>
+        </span>
         <span class="rcount" id="rcount"></span>
       </div>
       <main class="grid" id="grid" aria-live="polite"></main>
@@ -304,6 +312,14 @@ function restoreState(params) {
   const f = parseInt(o.from, 10), t = parseInt(o.to, 10);
   if (f > 0 && t >= f) { state.from = f; state.to = t; }
   try { const a = JSON.parse(o.papers || "[]"); if (Array.isArray(a)) a.filter(x => typeof x === "string" && x.includes("\u0001")).forEach(x => { state.papers.add(x); state.open.add(x.split("\u0001")[0]); }); } catch (e) {}
+}
+// Large (picture cards) or List (one compact row per article): a display choice, remembered in this browser for every section
+const VIEW_KEY = "sojo_view";
+function getView() { try { return localStorage.getItem(VIEW_KEY) === "list" ? "list" : "grid"; } catch (e) { return "grid"; } }
+function paintView() {
+  const v = getView();
+  $("grid").classList.toggle("list", v === "list");
+  $("viewbox").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === v));
 }
 // put the controls in step with state (after a restore or a reset)
 function syncControls() {
@@ -755,7 +771,10 @@ Promise.all([loadSections(), loadSettings()]).then(() => {
   Layout.applyMode({ home: HOME, section: state.section, label: HOME ? "" : (SECTIONS.find(([k]) => k === state.section) || ["", ""])[1] });
   if (HOME) { syncStatus(); loadRecord(); const h = SETTINGS.schedule && SETTINGS.schedule.every_minutes / 60; if (h) $("footnote").textContent = `Headlines refresh automatically every ${Number.isInteger(h) ? (h === 1 ? "hour" : h + " hours") : SETTINGS.schedule.every_minutes + " minutes"}.`; }
   build();
-  if (!HOME) { restoreState(PARAMS); syncControls(); }
+  if (!HOME) {
+    restoreState(PARAMS); syncControls(); paintView();
+    $("viewbox").querySelectorAll("button").forEach(b => b.onclick = () => { try { localStorage.setItem(VIEW_KEY, b.dataset.view); } catch (e) {} paintView(); });
+  }
   load();
 }).catch((e) => {
   console.error(e);

@@ -508,6 +508,25 @@ class WebUITest(BrowserBase):
         self.assertEqual(self.page.inner_text("#reset"), "Reset")
 
     # ---------------------------------------------------------------- refresh choices come from settings.json
+    def test_list_view_toggle_is_remembered_and_keeps_the_filters(self):
+        self.open(section="world")
+        self.assertEqual(self.page.get_attribute("#viewbox button[data-view=grid]", "aria-pressed"), "true")
+        self.assertEqual(self.page.locator("#grid.list").count(), 0)
+        n = self.tiles()
+        card_h = self.page.locator("#grid .tile").first.bounding_box()["height"]
+        self.page.click("#viewbox button[data-view=list]")
+        self.assertEqual(self.page.locator("#grid.list").count(), 1)
+        self.assertEqual(self.tiles(), n)                                            # same articles, only the layout changes
+        self.assertLess(self.page.locator("#grid .tile").first.bounding_box()["height"], card_h)
+        self.page.reload(); self.page.wait_for_selector("#grid .tile")
+        self.assertEqual(self.page.locator("#grid.list").count(), 1)                 # remembered after a reload ...
+        self.open(section="sports")
+        self.assertEqual(self.page.locator("#grid.list").count(), 1)                 # ... and in the other sections
+        self.page.click("#reset")
+        self.assertEqual(self.page.locator("#grid.list").count(), 1)                 # Reset clears filters, not the layout
+        self.page.click("#viewbox button[data-view=grid]")
+        self.assertEqual(self.page.locator("#grid.list").count(), 0)
+
     def test_page_reports_when_the_configuration_cannot_load(self):
         self.page.route("**/sections.json*", lambda r: r.fulfill(status=404, body="nope"))
         self.page.goto(self.url)
