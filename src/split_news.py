@@ -5,8 +5,8 @@
                                    a picture and the newest HOME_WITHOUT_PICTURE without (the picks are drawn at random from them)
 
 Each file has the same shape as news.json (generated_at, range_hours, max_articles, topics, items) without the feed statuses and
-without each story's "summary" (the cards do not show it; news.json keeps it) - except the sections with a slideshow panel,
-which show it.
+without each story's "summary" (the cards do not show it; news.json keeps it). A section with a slideshow panel also gets
+site/data/<key>.desc.json, {story link: description}, fetched only when its slideshow is opened.
 site/news.json stays: the newspaper-list page and older pages still read it, and every data file can be rebuilt from it.
 Run after the translation step, so the English headlines are in the files too.   Usage: python3 src/split_news.py [site_dir]"""
 import json
@@ -21,11 +21,12 @@ def has_picture(item):
     return bool(item.get("image")) and item["image"].startswith("https://")
 
 
-def split(news, keep_summary=()):
+def split(news, with_descriptions=()):
     """Returns {file name (without .json): payload} for every section found in the stories, plus 'home'.
-    The cards show no description, so it is left out; the sections in keep_summary (those with the slideshow panel) keep it."""
-    plain = [{k: v for k, v in i.items() if k != "summary"} for i in news.get("items", [])]
-    items = plain
+    The cards show no description, so the section files leave it out. A section in with_descriptions (it has the slideshow panel)
+    also gets '<key>.desc': {story link: description}, which the slideshow loads only when it is opened."""
+    items = [{k: v for k, v in i.items() if k != "summary"} for i in news.get("items", [])]
+    summary = {i.get("link"): i["summary"] for i in news.get("items", []) if i.get("summary")}
     head = {k: news[k] for k in ("generated_at", "range_hours", "max_articles", "demo") if k in news}
     topics = news.get("topics") or {}
     keys = []
@@ -35,8 +36,10 @@ def split(news, keep_summary=()):
                 keys.append(s)
     out = {}
     for key in keys:
-        source = news.get("items", []) if key in keep_summary else items
-        out[key] = dict(head, topics={key: topics[key]} if key in topics else {}, items=[i for i in source if key in i.get("sections", ())])
+        mine = [i for i in items if key in i.get("sections", ())]
+        out[key] = dict(head, topics={key: topics[key]} if key in topics else {}, items=mine)
+        if key in with_descriptions:
+            out[key + ".desc"] = {i["link"]: summary[i["link"]] for i in mine if i.get("link") in summary}
     pool, seen = [], set()
     for key in keys:
         mine = sorted((i for i in items if key in i.get("sections", ())), key=lambda i: i.get("published", ""), reverse=True)
@@ -50,12 +53,12 @@ def split(news, keep_summary=()):
     return out
 
 
-def write(news, directory, keep_summary=()):
+def write(news, directory, with_descriptions=()):
     folder = Path(directory) / "data"
     folder.mkdir(parents=True, exist_ok=True)
     for old in folder.glob("*.json"):                       # a section that no longer has stories must not keep its old file
         old.unlink()
-    files = split(news, keep_summary)
+    files = split(news, with_descriptions)
     for name, payload in files.items():
         (folder / f"{name}.json").write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     return files
@@ -73,7 +76,7 @@ def main(argv):
     except (OSError, ValueError, KeyError):
         pass
     files = write(json.loads(path.read_text(encoding="utf-8")), site, keep)
-    sizes = {n: (site / "data" / f"{n}.json").stat().st_size for n in files}
+    sizes = {n: (site / "data" / f"{n}.json").stat().st_size for n in files if not n.endswith(".desc")}
     print(f"Split into {len(files)} files; largest {max(sizes, key=sizes.get)} {max(sizes.values()) / 1e6:.2f} MB, home {sizes['home'] / 1e6:.2f} MB "
           f"(news.json {path.stat().st_size / 1e6:.2f} MB)")
     return 0

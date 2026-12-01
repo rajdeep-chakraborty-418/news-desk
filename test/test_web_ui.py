@@ -588,6 +588,23 @@ class WebUITest(BrowserBase):
         self.page.wait_for_function("document.querySelectorAll('#grid .tile').length === 1")
         self.assertEqual(self.page.inner_text("#sshow .sscount"), "1 of 1 · article #3")
 
+    def test_slideshow_loads_the_descriptions_only_when_it_is_opened(self):
+        asked = []
+        def strip(route):                                                              # the section data without descriptions, as the pipeline writes it
+            d = route.fetch().json()
+            for i in d["items"]: i["summary"] = ""
+            route.fulfill(status=200, content_type="application/json", body=json.dumps(d))
+        self.page.route("**/news.json*", strip);
+        self.page.route("**/data/sports.desc.json*", lambda r: (asked.append(r.request.url), r.fulfill(status=200, content_type="application/json",
+                        body=json.dumps({"https://news.example/s0": "Loaded later", "https://news.example/s1": "Also later", "https://news.example/s2": "And this"}))))
+        self.open(section="sports")
+        self.assertEqual(asked, [])                                                    # not fetched with the page
+        self.page.click("#ssopen"); self.page.click("#sshow .ssplay")
+        self.page.wait_for_selector("#sshow .sssummary:not(.ssloading)")
+        self.assertIn(self.page.inner_text("#sshow .sssummary"), ("Loaded later", "Also later", "And this"))
+        self.page.click("#sshow .ssnext")
+        self.assertEqual(len(asked), 1)                                                # once, however many slides
+
     def test_slideshow_follows_the_filters_and_leaves_the_page_alone(self):
         self.open(section="sports")
         self.page.click("#ssopen")

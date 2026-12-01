@@ -784,7 +784,7 @@ Promise.all([loadSections(), loadSettings()]).then(() => {
   if (!HOME) {
     restoreState(PARAMS); syncControls(); paintView();
     const ss = (SECTION_CFG[state.section] || {}).slideshow;
-    if (ss) Slideshow.mount({ section: state.section, label: (SECTIONS.find(([k]) => k === state.section) || ["", ""])[1], seconds: ss.seconds });
+    if (ss) Slideshow.mount({ section: state.section, label: (SECTIONS.find(([k]) => k === state.section) || ["", ""])[1], seconds: ss.seconds, descUrl: `data/${state.section}.desc.json` });
     $("viewbox").querySelectorAll("button").forEach(b => b.onclick = () => { try { localStorage.setItem(VIEW_KEY, b.dataset.view); } catch (e) {} paintView(); });
   }
   load();

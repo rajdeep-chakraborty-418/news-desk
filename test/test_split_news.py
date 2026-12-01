@@ -55,9 +55,11 @@ class SummaryLeftOut(TestCase):
             self.assertNotIn("summary", out[name]["items"][0])
         self.assertEqual(news["items"][0]["summary"], "long text")
 
-    def test_a_section_with_the_slideshow_keeps_its_summaries(self):
-        news = {"generated_at": "x", "items": [{"title": "t", "link": "l", "summary": "long text", "sections": ["world", "sports"], "published": "2026-01-01"}]}
-        out = split_news.split(news, keep_summary={"world"})
-        self.assertEqual(out["world"]["items"][0]["summary"], "long text")
-        self.assertNotIn("summary", out["sports"]["items"][0])
-        self.assertNotIn("summary", out["home"]["items"][0])
+    def test_a_slideshow_section_gets_a_separate_description_file(self):
+        news = {"generated_at": "x", "items": [{"title": "t", "link": "l", "summary": "long text", "sections": ["world", "sports"], "published": "2026-01-01"},
+                                                {"title": "u", "link": "m", "summary": "", "sections": ["world"], "published": "2026-01-01"}]}
+        out = split_news.split(news, with_descriptions={"world"})
+        for name in ("world", "sports", "home"):
+            self.assertNotIn("summary", out[name]["items"][0])                 # no section file carries descriptions
+        self.assertEqual(out["world.desc"], {"l": "long text"})               # only stories that have one
+        self.assertNotIn("sports.desc", out)

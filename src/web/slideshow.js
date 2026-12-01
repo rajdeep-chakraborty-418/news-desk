@@ -1,16 +1,17 @@
 /* Slideshow module: a big panel on a section page that shows the section's articles one after another.
    Self-contained: it adds its own button to the "Show articles" bar and its own panel above the article grid, and touches nothing else.
    The page only does two things (see index.html):
-     Slideshow.mount({ section, label, seconds })          once, when a section page whose sections.json entry has "slideshow" is built
+     Slideshow.mount({ section, label, seconds, descUrl })  once, when a section page whose sections.json entry has "slideshow" is built
      Slideshow.update(articles, { title, ago, first })     after every render(), with the articles the filters AND the From/To range leave
                                                           (first = the number of the first one in the section's list)
+   The descriptions are not in the section's data file: they are fetched from descUrl ({story link: text}) the first time the panel opens.
    A slide is a story card: picture, headline, newspaper, age and "Open original". The panel plays the articles in list order and
    starts over at the end; the filters and the From/To range are never changed by it. Changing a filter or the range restarts it at the
    first article of the new set.   Needs slideshow.css. */
 const Slideshow = (() => {
   const SECONDS = [5, 10, 15, 30, 60];
   const KEY = "sojo_slide_seconds";
-  let cfg = null, root = null, queue = [], queueKeys = [], opts = {}, at = 0, playing = false, timer = 0, startedAt = 0, spent = 0, seconds = 10, open = false;
+  let descs = null, descState = "", cfg = null, root = null, queue = [], queueKeys = [], opts = {}, at = 0, playing = false, timer = 0, startedAt = 0, spent = 0, seconds = 10, open = false;
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
   const $q = (sel) => root.querySelector(sel);
   const store = {
@@ -70,7 +71,13 @@ const Slideshow = (() => {
     if (open) { paint(); if (playing) schedule(true); }
   }
 
-  function show() { if (!root) return; open = true; root.hidden = false; document.getElementById("ssopen").setAttribute("aria-pressed", "true"); playing = true; paint(); schedule(true); root.scrollIntoView({ block: "nearest" }); }
+  function loadDescriptions() {                         // once, when the panel is first opened; a missing file just means slides without text
+    if (descState || !cfg.descUrl) return;
+    descState = "loading";
+    fetch(cfg.descUrl, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : {})).catch(() => ({}))
+      .then((m) => { descs = m || {}; descState = "done"; if (open) paint(); });
+  }
+  function show() { if (!root) return; loadDescriptions(); open = true; root.hidden = false; document.getElementById("ssopen").setAttribute("aria-pressed", "true"); playing = true; paint(); schedule(true); root.scrollIntoView({ block: "nearest" }); }
   function close() {
     open = false; playing = false; clearTimeout(timer);
     root.hidden = true; document.getElementById("ssopen").setAttribute("aria-pressed", "false");
@@ -120,7 +127,9 @@ const Slideshow = (() => {
     const meta = el("div", "ssmeta", [a.source, a.state || a.continent, opts.ago ? opts.ago(a.published) : ""].filter(Boolean).join(" · "));
     const h = el("h2", "ssheadline", opts.title ? opts.title(a) : a.title);
     text.append(meta, h);
-    if (a.summary) text.append(el("p", "sssummary", a.summary));
+    const body = a.summary || (descs && descs[a.link]);
+    if (body) text.append(el("p", "sssummary", body));
+    else if (descState === "loading") text.append(el("p", "sssummary ssloading", "Loading the description…"));
     if (opts.title && opts.title(a) !== a.title) text.append(el("div", "ssorig", a.title));
     const link = el("a", "ssopenlink", "Open original article ↗"); link.href = a.link; link.target = "_blank"; link.rel = "noopener noreferrer";
     text.append(link);

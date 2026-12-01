@@ -27,3 +27,4 @@
 .sshow:fullscreen .ssheadline { font-size: clamp(28px, 4vw, 56px); }
 @media (max-width: 760px) { .ssstage { grid-template-columns: 1fr; gap: 12px; padding: 12px; min-height: 0; } .ssph { font-size: 48px; } }
 @media (prefers-reduced-motion: reduce) { .ssbar { transition: none !important; } }
+.ssloading { color: var(--muted); }
