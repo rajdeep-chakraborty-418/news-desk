@@ -461,7 +461,7 @@ class WebUITest(BrowserBase):
         self.open_home()
         colours = self.page.evaluate("[document.querySelector('h1'), document.querySelector('h1 span')].map(e => getComputedStyle(e).color)")
         self.assertEqual(colours, ["rgb(0, 0, 0)", "rgb(0, 0, 0)"])
-        self.assertEqual(self.page.inner_text("h1").replace("\n", " "), "SJ News Desk")
+        self.assertEqual(self.page.inner_text("h1").replace("\n", " "), "SoJo News Desk")
 
     def test_newspaper_homepage_link_and_page_title_are_entirely_black(self):
         self.open_home()
@@ -508,139 +508,45 @@ class WebUITest(BrowserBase):
         self.assertEqual(self.page.inner_text("#reset"), "Reset")
 
     # ---------------------------------------------------------------- refresh choices come from settings.json
-    def test_refresh_choices_and_defaults_come_from_settings_json(self):
-        self.open_home()
-        opts = lambda sel: self.page.evaluate(f"[...document.querySelectorAll('{sel} option')].map(o => [o.value, o.textContent])")
-        self.assertEqual(opts("#range"), [["6", "Six hours"], ["24", "One day"], ["72", "Three days"], ["168", "One week"]])
-        self.assertEqual(opts("#count"), [["50", "50"], ["150", "150"], ["250", "250"]])
-        self.assertEqual((self.page.input_value("#range"), self.page.input_value("#count")), ("24", "150"))
-
-    def test_choices_are_remembered_but_only_while_still_valid(self):
-        self.open_home()
-        self.page.select_option("#range", "72"); self.page.select_option("#count", "250")
-        self.page.reload(); self.page.wait_for_function("document.querySelectorAll('#range option').length > 0")
-        self.assertEqual((self.page.input_value("#range"), self.page.input_value("#count")), ("72", "250"))
-        self.page.evaluate("localStorage.setItem('rcnd_range_v3', '999'); localStorage.setItem('rcnd_count_v3', '77')")
-        self.page.reload(); self.page.wait_for_function("document.querySelectorAll('#range option').length > 0")
-        self.assertEqual((self.page.input_value("#range"), self.page.input_value("#count")), ("24", "150"))
-
-    def test_choices_saved_before_the_defaults_changed_are_ignored_once(self):
-        self.page.add_init_script("if (!localStorage.getItem('seeded')) { localStorage.setItem('seeded', '1'); localStorage.setItem('rcnd_range', '72'); localStorage.setItem('rcnd_count', '250'); }")
-        self.open_home()
-        self.assertEqual((self.page.input_value("#range"), self.page.input_value("#count")), ("24", "150"))   # old saved values not used
-        self.page.select_option("#range", "72")                                                              # a new choice is remembered again
-        self.page.reload(); self.page.wait_for_function("document.querySelectorAll('#range option').length > 0")
-        self.assertEqual(self.page.input_value("#range"), "72")
-
     def test_page_reports_when_the_configuration_cannot_load(self):
         self.page.route("**/sections.json*", lambda r: r.fulfill(status=404, body="nope"))
         self.page.goto(self.url)
         self.page.wait_for_selector("text=Could not load the page configuration")
 
-    # ---------------------------------------------------------------- refresh button
-    def wait_ready(self):
-        self.page.wait_for_function("document.querySelector('#rstatus').innerText.startsWith('Last')")
-
-    def test_refresh_posts_range_and_count_to_the_configured_topic_without_asking_for_a_token(self):
-        self.open_home(); self.wait_ready()
-        self.page.select_option("#range", "168"); self.page.select_option("#count", "250")
-        seen = []
-        def gh(route):
-            if self.relay:                                           # after the request: a new run appears, then completes
-                seen.append(1)
-                self.runs[:] = [run(6, "in_progress" if len(seen) < 4 else "completed", None if len(seen) < 4 else "success"), run(5, "completed", "success")]
-            route.fulfill(status=200, content_type="application/json", body=json.dumps({"workflow_runs": self.runs}))
-        self.page.route("https://api.github.com/**", gh)
-        self.page.click("#refresh")
-        self.page.wait_for_function("document.querySelector('#rlabel').innerText === 'Refreshing…'")
-        self.assertTrue(self.page.is_disabled("#refresh"))
-        self.assertTrue(self.page.is_disabled("#range") and self.page.is_disabled("#count"))
-        self.page.wait_for_function("!document.querySelector('#refresh').disabled", timeout=15000)
-        self.assertEqual(self.relay, ["hours=168&count=250"])
-        self.assertEqual(self.page.inner_text("#rlabel"), "Refresh")
-        self.assertIn("Success", self.page.inner_text("#rstatus"))
-        self.assertTrue(self.page.is_enabled("#range"))
-        self.assertEqual(self.dialogs, [])                                                # never asks for a token
-        self.assertEqual(self.gh_posts, [])
-
-    def test_topic_in_the_request_url_comes_from_settings(self):
-        self.open_home(); self.wait_ready()
-        self.page.click("#refresh")
-        self.page.wait_for_function("document.querySelector('#rlabel').innerText === 'Refreshing…'")
-        for _ in range(50):
-            if self.relay_urls: break
-            self.page.wait_for_timeout(100)
-        self.assertEqual(self.relay_urls, ["https://ntfy.sh/test-topic-abc"])
-
-    def test_failed_run_is_reported(self):
-        self.open_home(); self.wait_ready()
-        def gh(route):
-            runs = [run(6, "completed", "failure"), run(5, "completed", "success")] if self.relay else self.runs
-            route.fulfill(status=200, content_type="application/json", body=json.dumps({"workflow_runs": runs}))
-        self.page.route("https://api.github.com/**", gh)
-        self.page.click("#refresh")
-        self.page.wait_for_function("document.querySelector('#rstatus').innerText.includes('Failed')", timeout=10000)
-        self.assertFalse(self.page.is_disabled("#refresh"))
-
-    def test_relay_down_shows_a_message_and_re_enables_the_button(self):
-        self.open_home(); self.wait_ready()
-        self.page.route("https://ntfy.sh/**", lambda r: r.abort())
-        self.page.click("#refresh")
-        self.page.wait_for_selector("#refmsg:not([hidden])")
-        self.assertIn("Could not send the refresh request", self.page.inner_text("#refmsg"))
-        self.assertFalse(self.page.is_disabled("#refresh"))
-        self.assertEqual(self.dialogs, [])
-
-    def test_a_saved_token_is_used_directly_and_a_rejected_one_is_dropped(self):
-        ctx = self.browser.new_context(); self.addCleanup(ctx.close)
-        page = ctx.new_page(); page.on("dialog", lambda d: (self.dialogs.append(d.message), d.dismiss()))
-        page.add_init_script("window.RC_POLL_MS=100; localStorage.setItem('rcnd_gh_token','stale');")
-        relay = []
-        page.route("https://ntfy.sh/**", lambda r: (relay.append(r.request.post_data), r.fulfill(status=200, body="{}", headers={"Access-Control-Allow-Origin": "*"}))[1])
-        def gh(route):
-            if route.request.method == "POST": return route.fulfill(status=403, body="{}")            # token rejected
-            runs = [run(6, "completed", "success"), run(5, "completed", "success")] if relay else [run(5, "completed", "success")]
-            route.fulfill(status=200, content_type="application/json", body=json.dumps({"workflow_runs": runs}))
-        page.route("https://api.github.com/**", gh)
-        self.open_home(page); page.wait_for_function("document.querySelector('#rstatus').innerText.startsWith('Last')")
-        page.click("#refresh")
-        page.wait_for_function("document.querySelector('#rlabel').innerText==='Refresh' && !document.querySelector('#refresh').disabled", timeout=10000)
-        self.assertEqual(relay, ["hours=24&count=150"])                                  # fell back to the relay
-        self.assertIsNone(page.evaluate("localStorage.getItem('rcnd_gh_token')"))        # stale token removed
-        self.assertEqual(self.dialogs, [])
-
-    def test_header_shows_when_the_data_was_generated(self):
-        self.open_home()
-        self.assertIn("Last Refresh", self.page.inner_text("#lastrefresh"))
-
-    def record_page(self, record, schedule=None):
-        """Home page with refresh.json (and optionally the schedule in settings.json) replaced; the text lines of the header block."""
+    # ---------------------------------------------------------------- the "Updated ..." box on Home (there is no refresh button)
+    def record_page(self, record, schedule=None, runs=None):
+        """Home page with refresh.json (and optionally the schedule in settings.json) replaced; the text lines of the update box."""
         self.page.route("**/refresh.json*", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(record)))
+        self.page.route("https://api.github.com/**", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps({"workflow_runs": runs or []})))
         if schedule:
             def settings_route(route):
                 data = route.fetch().json(); data["schedule"].update(schedule)
                 route.fulfill(status=200, content_type="application/json", body=json.dumps(data))
             self.page.route("**/settings.json*", settings_route)
         self.open_home()
-        self.page.wait_for_function("document.querySelector('#nextrefresh').innerText.startsWith('Next Refresh')")
-        return {k: self.page.inner_text("#" + k) for k in ("lastrefresh", "lastsched", "nextrefresh")}
+        self.page.wait_for_function("!document.querySelector('#lastrefresh').innerText.startsWith('Checking')")
+        return {k: self.page.inner_text("#" + k) for k in ("lastrefresh", "lastwhen", "nextrefresh")}
 
     def fmt(self, ms):
         return self.page.evaluate("(ms) => RefreshInfo.format(ms)", ms)
 
-    def test_header_shows_the_last_refresh_and_the_next_scheduled_slot(self):
+    def test_home_has_no_refresh_button_or_options(self):
+        self.open_home()
+        for sel in ("#refresh", "#range", "#count", "#cooldown", "#refmsg"):
+            self.assertEqual(self.page.locator(sel).count(), 0, sel)
+
+    def test_update_box_says_how_long_ago_and_when_the_next_update_comes(self):
         from datetime import datetime, timezone
         import refresh_schedule, settings
         now = datetime.now(timezone.utc)
         text = self.record_page({"refreshed_at": (now - timedelta(minutes=5)).isoformat(), "kind": "scheduled", "range_hours": 72,
                                  "max_articles": 250, "last_scheduled_at": (now - timedelta(minutes=5)).isoformat()})
         want = refresh_schedule.next_slot(settings.load_settings(support.SAMPLE_CONFIG)["schedule"], now)        # sample: every 6 h from 01:30 IST
-        self.assertEqual(text["nextrefresh"], "Next Refresh " + self.fmt(int(want.timestamp() * 1000)))
-        self.assertIn("(scheduled)", text["lastrefresh"])
-        self.assertIn("✓", text["lastrefresh"])
-        self.assertEqual(text["lastsched"], "")
+        self.assertEqual(text["lastrefresh"], "Updated 5 minutes ago")
+        self.assertEqual(text["lastwhen"], self.fmt(int((now - timedelta(minutes=5)).timestamp() * 1000)))
+        self.assertEqual(text["nextrefresh"], "Next update " + self.fmt(int(want.timestamp() * 1000)))
 
-    def test_an_adhoc_refresh_shows_its_own_time_and_leaves_the_next_slot_alone(self):
+    def test_an_adhoc_refresh_does_not_move_the_next_update(self):
         from datetime import datetime, timezone
         now = datetime.now(timezone.utc)
         sched = (now - timedelta(hours=2)).isoformat()
@@ -648,98 +554,42 @@ class WebUITest(BrowserBase):
         self.page.unroute_all()
         adhoc = self.record_page({"refreshed_at": (now - timedelta(minutes=3)).isoformat(), "kind": "adhoc", "range_hours": 6,
                                   "max_articles": 50, "last_scheduled_at": sched})
-        self.assertIn("(adhoc, last 6 h / 50 stories)", adhoc["lastrefresh"])
-        self.assertEqual(adhoc["lastsched"], "Last scheduled " + self.fmt(int(datetime.fromisoformat(sched).timestamp() * 1000)))
+        self.assertEqual(adhoc["lastrefresh"], "Updated 3 minutes ago")
+        self.assertEqual(scheduled["lastrefresh"], "Updated 2 hours ago")
         self.assertEqual(adhoc["nextrefresh"], scheduled["nextrefresh"])                    # the slot did not move
 
-    def test_a_late_slot_is_shown_as_delayed_until_a_scheduled_refresh_catches_up(self):
+    def test_a_late_update_is_flagged_until_a_scheduled_refresh_catches_up(self):
         from datetime import datetime, timezone
         now = datetime.now(timezone.utc)
         slot = {"every_minutes": 240, "anchor": (now - timedelta(minutes=40)).strftime("%Y-%m-%dT%H:%M:%SZ"), "grace_minutes": 15}
         old = (now - timedelta(hours=5)).isoformat()
         late = self.record_page({"refreshed_at": old, "kind": "scheduled", "range_hours": 24, "max_articles": 3000, "last_scheduled_at": old}, slot)
-        self.assertEqual(late["nextrefresh"], "Next Refresh due (delayed)")
+        self.assertIn("a newer update is due", late["lastrefresh"])
+        self.assertTrue(self.page.locator("#updated.stale").count())
         self.page.unroute_all()
         fresh = (now - timedelta(minutes=10)).isoformat()
         ok = self.record_page({"refreshed_at": fresh, "kind": "scheduled", "range_hours": 24, "max_articles": 3000, "last_scheduled_at": fresh}, slot)
-        self.assertNotIn("delayed", ok["nextrefresh"])
+        self.assertEqual(ok["lastrefresh"], "Updated 10 minutes ago")
+        self.assertTrue(ok["nextrefresh"].startswith("Next update "))
 
-    def test_a_missing_refresh_record_still_shows_the_data_time_and_next_slot(self):
+    def test_a_failed_latest_update_is_reported(self):
+        from datetime import datetime, timezone
+        now = datetime.now(timezone.utc)
+        text = self.record_page({"refreshed_at": (now - timedelta(minutes=30)).isoformat(), "kind": "scheduled", "range_hours": 24, "max_articles": 3000},
+                                runs=[run(7, "completed", "failure"), run(5, "completed", "success")])
+        self.assertEqual(text["lastrefresh"], "The latest update did not finish")
+        self.assertTrue(self.page.locator("#updated.failed").count())
+        self.page.unroute_all()
+        text = self.record_page({"refreshed_at": (now - timedelta(minutes=30)).isoformat(), "kind": "scheduled", "range_hours": 24, "max_articles": 3000},
+                                runs=[run(7, "completed", "cancelled"), run(5, "completed", "success")])
+        self.assertEqual(text["lastrefresh"], "Updated 30 minutes ago")                     # a cancelled run is not a failure
+
+    def test_a_missing_refresh_record_still_shows_the_data_time(self):
         self.page.route("**/refresh.json*", lambda r: r.fulfill(status=404, body=""))
         self.open_home()
-        self.page.wait_for_function("document.querySelector('#nextrefresh').innerText.startsWith('Next Refresh')")
-        self.assertIn("Last Refresh", self.page.inner_text("#lastrefresh"))
+        self.page.wait_for_function("document.querySelector('#lastrefresh').innerText.startsWith('Updated')")
+        self.assertTrue(self.page.inner_text("#lastwhen"))
 
-    # ---------------------------------------------------------------- the cooldown between manual refreshes
-    def cooldown_page(self, refreshed_minutes_ago):
-        """Opens the page with refresh.json saying the last refresh finished that long ago; returns the list of relay posts."""
-        posts = []
-        done = (datetime.now(timezone.utc) - timedelta(minutes=refreshed_minutes_ago)).isoformat()
-        self.page.route("**/refresh.json*", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps({"refreshed_at": done})))
-        self.page.route("https://ntfy.sh/**", lambda r: (posts.append(r.request.post_data), r.fulfill(status=200, body="{}")))
-        self.page.route("https://api.github.com/**", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps({"workflow_runs": [run(5, "completed", "success")]})))
-        self.open_home(); self.page.wait_for_function("document.querySelector('#rstatus').innerText.startsWith('Last')")
-        return posts
-
-    def test_refresh_inside_the_cooldown_sends_nothing_and_explains(self):
-        posts = self.cooldown_page(10)                                                   # finished 10 min ago, cooldown 60
-        self.page.click("#refresh")
-        self.page.wait_for_selector("#cooldown[open]")
-        text = self.page.inner_text("#cdtext")
-        self.assertIn("next refresh is available at", text)
-        self.assertRegex(text, r"in (49|50) min")
-        self.page.click("#cdok")
-        self.page.wait_for_selector("#cooldown", state="hidden")
-        self.page.wait_for_timeout(300)
-        self.assertEqual(posts, [])                                                      # nothing was requested
-        self.assertEqual(self.dialogs, [])
-
-    def test_every_choice_of_range_and_count_is_blocked_during_the_cooldown(self):
-        posts = self.cooldown_page(10)
-        for hours, count in (("6", "50"), ("72", "250")):
-            self.page.select_option("#range", hours); self.page.select_option("#count", count)
-            self.page.click("#refresh"); self.page.wait_for_selector("#cooldown[open]")
-            self.page.click("#cdok"); self.page.wait_for_selector("#cooldown", state="hidden")
-        self.assertEqual(posts, [])
-
-    def test_refresh_after_the_cooldown_is_sent(self):
-        posts = self.cooldown_page(61)
-        self.page.click("#refresh")
-        self.page.wait_for_function("window.__n = 1", timeout=1000)
-        self.page.wait_for_timeout(500)
-        self.assertEqual(posts, ["hours=24&count=150"])
-        self.assertTrue(self.page.is_hidden("#cooldown"))
-
-    def test_the_wait_is_judged_by_the_servers_clock_not_the_devices(self):
-        posts = []
-        done = (datetime.now(timezone.utc) - timedelta(minutes=10)).isoformat()
-        far_future = (datetime.now(timezone.utc) + timedelta(days=2)).strftime("%a, %d %b %Y %H:%M:%S GMT")   # server says it is 2 days later
-        self.page.route("**/refresh.json*", lambda r: r.fulfill(status=200, content_type="application/json", headers={"Date": far_future}, body=json.dumps({"refreshed_at": done})))
-        self.page.route("https://ntfy.sh/**", lambda r: (posts.append(r.request.post_data), r.fulfill(status=200, body="{}")))
-        self.page.route("https://api.github.com/**", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps({"workflow_runs": []})))
-        self.open_home(); self.page.wait_for_function("!document.querySelector('#refresh').disabled")
-        self.page.click("#refresh")
-        self.page.wait_for_timeout(800)
-        self.assertEqual(posts, ["hours=24&count=150"])                                  # by the server's clock the cooldown is long over
-
-    def test_a_missing_refresh_json_does_not_block(self):
-        posts = []
-        self.page.route("https://ntfy.sh/**", lambda r: (posts.append(r.request.post_data), r.fulfill(status=200, body="{}")))
-        self.page.route("https://api.github.com/**", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps({"workflow_runs": []})))
-        self.open_home(); self.page.wait_for_function("!document.querySelector('#refresh').disabled")
-        self.page.click("#refresh")
-        self.page.wait_for_timeout(800)
-        self.assertEqual(len(posts), 1)
-
-    def test_a_cancelled_run_is_not_shown_as_a_failed_refresh(self):
-        self.page.route("https://api.github.com/**", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(
-            {"workflow_runs": [run(9, "completed", "cancelled"), run(5, "completed", "success")]})))
-        self.open_home(); self.page.wait_for_function("document.querySelector('#rstatus').innerText.startsWith('Last')")
-        self.assertIn("✓", self.page.inner_text("#rstatus"))
-        self.assertIn("✓", self.page.inner_text("#lastrefresh"))
-
-
-@unittest.skipUnless(sync_playwright and CHROME, "Playwright with Chrome is not available")
 class HomeAndTabsTest(BrowserBase):
     def setUp(self):
         super().setUp()
@@ -768,13 +618,13 @@ class HomeAndTabsTest(BrowserBase):
         finally:
             (self.site / "backgrounds.json").write_text("{}")
 
-    def test_home_shows_no_stories_or_filters_but_the_refresh_options(self):
+    def test_home_shows_no_stories_or_filters_but_the_update_box(self):
         self.home()
         for sel in ("#grid", "#sidebox", "#chips", "#q", "#rangebar", "#reset"):
             self.assertFalse(self.page.is_visible(sel), sel)
-        for sel in ("#refresh", "#range", "#count", "#lastrefresh", ".pickpanel"):
+        for sel in ("#lastrefresh", ".pickpanel"):
             self.assertTrue(self.page.is_visible(sel), sel)
-        self.assertEqual(self.page.title(), "SJ News Desk")
+        self.assertEqual(self.page.title(), "SoJo News Desk")
         self.assertEqual(self.page.locator("#tabs, .tabs").count(), 0)                 # no row of section buttons
 
     def test_home_panels_come_in_three_sizes_by_tier(self):
@@ -903,10 +753,10 @@ class HomeAndTabsTest(BrowserBase):
         self.assertIn("section=world", tab.url)
         self.assertEqual(self.page.url, self.url)
         self.assertEqual(self.page.locator("#feat .pickpanel").count(), 5)
-        self.assertEqual(tab.title(), "SJ News Desk – World Desk")
-        self.assertEqual(tab.inner_text("h1"), "SJ News Desk – World Desk")
+        self.assertEqual(tab.title(), "SoJo News Desk – World Desk")
+        self.assertEqual(tab.inner_text("h1"), "SoJo News Desk – World Desk")
         self.assertEqual(tab.get_attribute("#homelink", "href"), "/index.html")
-        for sel in ("#refresh", "#lastrefresh", "#nextrefresh", "#range", "#count"):
+        for sel in ("#lastrefresh", "#nextrefresh"):
             self.assertFalse(tab.is_visible(sel), sel)
         for sel in ("#chips", "#q", "#rangebar", "#sidebox", "#reset"):
             self.assertTrue(tab.is_visible(sel), sel)
@@ -979,7 +829,7 @@ class HomeAndTabsTest(BrowserBase):
         self.section_page(self.page, "sports")
         self.page.click("#homelink")
         self.page.wait_for_function("document.querySelectorAll('#feat > *').length > 0")
-        self.assertEqual(self.page.title(), "SJ News Desk")
+        self.assertEqual(self.page.title(), "SoJo News Desk")
 
     def test_the_panel_is_called_newspapers(self):
         self.section_page(self.page, "world")
@@ -1007,7 +857,7 @@ class NewspaperPageTest(BrowserBase):
 
     def test_layout_and_initial_state(self):
         self.open()
-        self.assertEqual(self.page.title(), "Newspaper Homepage — SJ News Desk")
+        self.assertEqual(self.page.title(), "Newspaper Homepage — SoJo News Desk")
         self.assertEqual(self.page.locator("#continents button").all_inner_texts(), ["All (4)", "Asia (2)", "Europe (1)", "Other (1)"])
         self.assertEqual(self.countries(), ["All countries", "Bangladesh", "France", "India", "International"])
         self.assertEqual(self.names(), ["Alpha Times", "Beta Post", "Gamma Wire", "Gazette Home"])
@@ -1018,7 +868,7 @@ class NewspaperPageTest(BrowserBase):
         self.open()
         self.page.click("a.back")
         self.page.wait_for_url("**/")
-        self.assertEqual(self.page.locator("h1").first.inner_text().replace("\n", " "), "SJ News Desk")
+        self.assertEqual(self.page.locator("h1").first.inner_text().replace("\n", " "), "SoJo News Desk")
 
     def test_continent_then_country_filters(self):
         self.open()

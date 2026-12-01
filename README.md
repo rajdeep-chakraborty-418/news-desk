@@ -1,4 +1,4 @@
-# SJ News Desk
+# SoJo News Desk
 
 A static front page of news tiles built from newspaper RSS feeds. A Python script fetches the headlines, a scheduler
 refreshes them, and the site is rebuilt and published to GitHub Pages. Each tile shows image, headline, source, time
@@ -48,11 +48,11 @@ Set `NEWSDESK_CONFIG_DIR` to read the configuration from another folder.
   really succeeded for the slot, retries a failed one (`retries`, `retry_gap_minutes` apart) and, after being down, catches up
   the newest missed slot. A cron every 30 minutes restarts the chain if it ever stops. Adhoc refreshes never count as the
   scheduled one and never move a slot. Slot maths: `src/refresh_schedule.py`.
-- **Adhoc** (`adhoc_refresh.yml`, `src/adhoc_refresh.py`): the page's Refresh button, with the chosen range and count, obeying
+- **Adhoc** (`adhoc_refresh.yml`, `src/adhoc_refresh.py`; no button on the page now, start it from GitHub Actions):  with the chosen range and count, obeying
   `refresh.manual_cooldown_minutes`; refused while any refresh is running. It replaces the headlines until the next slot.
 - `update.yml` has a `kind` input (`scheduled` or `adhoc`; scheduled skips the cooldown) and never cancels a refresh in
   progress; a newer one waits its turn. The run is named "Refresh (scheduled)" / "Refresh (adhoc)".
-- `refresh.json` records `refreshed_at`, `kind` and `last_scheduled_at`. The landing page shows "Last Refresh" (with its kind),
+- `refresh.json` records `refreshed_at`, `kind` and `last_scheduled_at`. The landing page has no Refresh button or range/count options any more; it shows an "Updated 2 hours ago" box (with the exact time, and a green, amber or red dot for fresh, late or failed). The old text: "Last Refresh" (with its kind),
   "Last scheduled" after an adhoc refresh, and "Next Refresh" = the next slot (counted from `schedule` in `settings.json`);
   "due (delayed)" when a slot is more than `catchup_grace_minutes` late.
 
@@ -104,7 +104,7 @@ A story is looked up by its feed tags (a tag such as `Sports,Cricket` counts as 
 ## Home page and section tabs
 
 - **Home** (`/`) shows the refresh controls (Refresh, Last/Next Refresh, "Fetch stories from", "Stories per section") and the Today's Picks panels (see Panel tiers below); there is no row of section buttons. Picks change on every page load, after a refresh, and with each panel's Shuffle button.
-- **Section pages** (`/?section=<key>`) hold the filters, the Newspapers panel and the stories, and show nothing about refreshing. The headline reads "SJ News Desk – {Section}" and links back to Home.
+- **Section pages** (`/?section=<key>`) hold the filters, the Newspapers panel and the stories, and show nothing about refreshing. The headline reads "SoJo News Desk – {Section}" and links back to Home.
 - Clicking a panel's title (or *Open section*) opens that section in its own browser tab (named `rcnd-<key>`); if that tab is already open it is just brought forward. A new tab starts with default filters; each tab keeps its filters in its URL and its own sessionStorage, so reloads restore them and tabs never affect each other.
 
 ## Repeated headlines
