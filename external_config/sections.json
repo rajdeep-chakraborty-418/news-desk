@@ -44,7 +44,8 @@
       },
       "tier": 2,
       "rank": 1,
-      "continent_filter": false
+      "continent_filter": false,
+      "slideshow": {"seconds": 10}
     },
     {
       "key": "sports",

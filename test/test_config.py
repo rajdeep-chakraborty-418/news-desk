@@ -12,7 +12,26 @@ class LoadSectionsTest(TestCase):
     def test_loads_in_file_order(self):
         secs = config.load_sections(support.SAMPLE_CONFIG)
         self.assertEqual([s["key"] for s in secs], ["home", "india", "world", "sports", "showbiz", "defence", "money"])
-        self.assertEqual(set(secs[3]), {"key", "label", "color"})      # no keyword or place rules any more
+        self.assertEqual(set(secs[3]), {"key", "label", "color", "slideshow"})      # no keyword or place rules any more
+
+    def test_slideshow_setting(self):
+        data = copy.deepcopy(SAMPLE_SECTIONS)
+        data["sections"][2]["slideshow"] = True
+        data["sections"][3]["slideshow"] = {"seconds": 20}
+        data["sections"][4]["slideshow"] = False
+        cfg = write_config(self.tmp_dir if hasattr(self, "tmp_dir") else None, sections=data) if False else None
+        import tempfile, pathlib
+        d = pathlib.Path(tempfile.mkdtemp()); (d / "sections.json").write_text(json.dumps(data))
+        secs = {x["key"]: x for x in config.load_sections(d)}
+        self.assertEqual(secs["world"]["slideshow"], {"seconds": 10})
+        self.assertEqual(secs["sports"]["slideshow"], {"seconds": 20})
+        self.assertNotIn("slideshow", secs["showbiz"])
+        self.assertEqual(config.public_sections(list(secs.values()))[3]["slideshow"], {"seconds": 20})
+        for bad in ({"seconds": 0}, {"seconds": "x"}, {"seconds": 301}, "yes"):
+            data["sections"][2]["slideshow"] = bad
+            (d / "sections.json").write_text(json.dumps(data))
+            with self.assertRaises(config.ConfigError):
+                config.load_sections(d)
 
     def _bad(self, mutate, message):
         data = copy.deepcopy(SAMPLE_SECTIONS)

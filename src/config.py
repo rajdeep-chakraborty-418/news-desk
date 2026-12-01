@@ -86,6 +86,13 @@ def load_sections(directory=None):
         desc = s.get("description")
         if desc is not None and not (isinstance(desc, str) and desc.strip()):
             raise ConfigError(f"{where}: 'description' must be a non-empty text (one line shown under the name of a tier 1 panel)")
+        show = s.get("slideshow")
+        if show is not None and show is not False:
+            show = {} if show is True else show
+            secs = show.get("seconds", 10) if isinstance(show, dict) else None
+            if secs is None or isinstance(secs, bool) or not isinstance(secs, (int, float)) or not 1 <= secs <= 300:
+                raise ConfigError(f"{where}: 'slideshow' must be true or {{\"seconds\": 1-300}} (the seconds each article stays in the slideshow panel; default 10)")
+            entry["slideshow"] = {"seconds": secs}      # written only for sections that have the slideshow panel
         if tier != 3:
             entry["tier"] = tier                         # written only when set: the Home page sorts and sizes its panels by it
         if rank is not None:
@@ -216,7 +223,7 @@ def load_all(directory=None):
 
 def public_sections(sections):
     """What the web page needs to draw the tabs and their colours."""
-    return [{k: s[k] for k in ("key", "label", "color", "continent_filter", "tier", "rank", "description") if k in s} for s in sections]
+    return [{k: s[k] for k in ("key", "label", "color", "continent_filter", "tier", "rank", "description", "slideshow") if k in s} for s in sections]
 
 
 def public_newspapers(newspapers):

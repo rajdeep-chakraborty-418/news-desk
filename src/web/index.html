@@ -104,6 +104,7 @@
   footer { margin-top: 36px; color: var(--muted); font: 13px system-ui, sans-serif; text-align: center; }
 </style>
   <link rel="stylesheet" href="cards.css">
+  <link rel="stylesheet" href="slideshow.css">
   <link rel="stylesheet" href="layout.css">
   <link rel="stylesheet" href="backdrop.css">
 </head>
@@ -183,6 +184,7 @@
 <script src="layout.js"></script>
 <script src="backdrop.js"></script>
 <script src="refreshinfo.js"></script>
+<script src="slideshow.js"></script>
 <script>
 let SECTION_CFG = {};   // key -> {continent: show the continent buttons?}, from sections.json
 let SECTIONS = [];   // [key, label] pairs, filled from sections.json (external_config/sections.json) before the page is built
@@ -619,6 +621,7 @@ function render() {
     grid.append(d);
   }
   shown.forEach((it, k) => grid.append(makeTile(it, from + k)));
+  if ((SECTION_CFG[state.section] || {}).slideshow) Slideshow.update(list.slice(0, total), { title: shownTitle, ago });   // the slideshow module plays what the filters leave
   $("rcount").textContent = !total ? "0 matching articles"
     : shown.length ? `Showing ${from}–${from + shown.length - 1} of ${total} matching articles` : `0 of ${total} matching articles`;
   const quick = $("rquick"); quick.replaceChildren();
@@ -763,7 +766,7 @@ setInterval(() => { if (HOME) { loadRecord(); syncStatus(); } }, 5 * 60 * 1000);
 async function loadSections() {
   const list = await (await fetch("sections.json?t=" + Date.now())).json();
   SECTIONS = list.map((x) => [x.key, x.label]);
-  SECTION_CFG = Object.fromEntries(list.map((x, n) => [x.key, { continent: x.continent_filter !== false, tier: x.tier || 3, rank: x.rank ?? n, description: x.description || "" }]));
+  SECTION_CFG = Object.fromEntries(list.map((x, n) => [x.key, { continent: x.continent_filter !== false, tier: x.tier || 3, rank: x.rank ?? n, description: x.description || "", slideshow: x.slideshow || null }]));
   const want = PARAMS.get("section");
   HOME = !SECTIONS.some(([k]) => k === want);                      // no (or an unknown) ?section= means the Home page
   state.section = HOME ? "" : want;
@@ -780,6 +783,8 @@ Promise.all([loadSections(), loadSettings()]).then(() => {
   build();
   if (!HOME) {
     restoreState(PARAMS); syncControls(); paintView();
+    const ss = (SECTION_CFG[state.section] || {}).slideshow;
+    if (ss) Slideshow.mount({ section: state.section, label: (SECTIONS.find(([k]) => k === state.section) || ["", ""])[1], seconds: ss.seconds });
     $("viewbox").querySelectorAll("button").forEach(b => b.onclick = () => { try { localStorage.setItem(VIEW_KEY, b.dataset.view); } catch (e) {} paintView(); });
   }
   load();

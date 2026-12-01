@@ -21,7 +21,7 @@ SAMPLE_SECTIONS = {"sections": [
     {"key": "home", "label": "Home News", "color": {"light": "#b0123a", "dark": "#ff7a9a"}},
     {"key": "india", "label": "India Desk", "color": {"light": "#c2570c", "dark": "#ff9a4d"}},
     {"key": "world", "label": "World Desk", "color": {"light": "#2a4d8f", "dark": "#7ea3f0"}},
-    {"key": "sports", "label": "Sports Desk", "color": {"light": "#1b6e5a", "dark": "#4cc3a4"}},
+    {"key": "sports", "label": "Sports Desk", "color": {"light": "#1b6e5a", "dark": "#4cc3a4"}, "slideshow": {"seconds": 1}},
     {"key": "showbiz", "label": "Showbiz Desk", "color": {"light": "#9b2f7a", "dark": "#e27cc0"}},
     {"key": "defence", "label": "Defence Desk", "color": {"light": "#4a5a2a", "dark": "#9fbf5f"}},
     {"key": "money", "label": "Money Desk", "color": {"light": "#6b4e16", "dark": "#d9b25f"}},

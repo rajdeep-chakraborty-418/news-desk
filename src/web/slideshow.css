@@ -1,0 +1,28 @@
+/* Slideshow module (slideshow.js): the button in the range bar and the big panel above the article grid. */
+.ssbtn { padding: 3px 12px; font-size: 12px; border-radius: 999px; font-weight: 700; }
+.ssbtn[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.sshow { background: var(--card); border: 1px solid var(--line); border-radius: 12px; margin: 0 0 14px; font-family: system-ui, sans-serif; overflow: hidden; }
+.sshow[hidden] { display: none; }
+.sshead { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.sstitle { font-size: 15px; }
+.sscount { color: var(--muted); font-size: 13px; }
+.ssctl { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.ssctl button { padding: 4px 10px; font-size: 14px; border-radius: 8px; }
+.ssctl select { padding: 4px 8px; font-size: 13px; border-radius: 8px; }
+.ssstage { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 22px; padding: 18px; min-height: min(62vh, 520px); align-items: center; }
+.sspic { position: relative; aspect-ratio: 16 / 10; background: var(--line); border-radius: 10px; overflow: hidden; display: grid; place-items: center; }
+.sspic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ssph { font-size: 72px; font-weight: 700; color: var(--muted); }
+.sstext { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.ssmeta { color: var(--muted); font-size: 14px; text-transform: uppercase; letter-spacing: .04em; }
+.ssheadline { margin: 0; font-size: clamp(22px, 2.8vw, 36px); line-height: 1.2; overflow-wrap: anywhere; }
+.ssorig { color: var(--muted); font-size: 15px; }
+.ssopenlink { align-self: flex-start; margin-top: 6px; padding: 8px 16px; border-radius: 999px; background: var(--ink); color: var(--bg); text-decoration: none; font-weight: 700; font-size: 14px; }
+.ssempty { grid-column: 1 / -1; text-align: center; color: var(--muted); padding: 40px 0; }
+.ssprog { height: 4px; background: var(--line); }
+.ssbar { height: 100%; width: 0; background: var(--ink); }
+.sshow:fullscreen { background: var(--bg); display: flex; flex-direction: column; }
+.sshow:fullscreen .ssstage { flex: 1; min-height: 0; padding: 4vh 5vw; }
+.sshow:fullscreen .ssheadline { font-size: clamp(28px, 4vw, 56px); }
+@media (max-width: 760px) { .ssstage { grid-template-columns: 1fr; gap: 12px; padding: 12px; min-height: 0; } .ssph { font-size: 48px; } }
+@media (prefers-reduced-motion: reduce) { .ssbar { transition: none !important; } }

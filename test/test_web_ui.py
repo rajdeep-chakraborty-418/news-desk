@@ -546,6 +546,52 @@ class WebUITest(BrowserBase):
         self.open_home()
         self.assertEqual(self.page.evaluate("getComputedStyle(document.getElementById('stickytop')).position"), "static")
 
+    # ---------------------------------------------------------------- the slideshow module (only sections with "slideshow" in sections.json)
+    def test_only_a_section_with_the_slideshow_setting_has_the_button(self):
+        self.open(section="world")
+        self.assertEqual(self.page.locator("#ssopen, #sshow").count(), 0)
+        self.open(section="sports")
+        self.assertEqual(self.page.locator("#ssopen").count(), 1)
+        self.assertTrue(self.page.is_hidden("#sshow"))
+
+    def test_slideshow_plays_the_filtered_articles_one_after_another_and_loops(self):
+        self.open(section="sports")
+        n = self.tiles()
+        first = self.page.locator("#grid .tile h2").first.inner_text()
+        self.page.click("#ssopen")
+        self.assertTrue(self.page.is_visible("#sshow"))
+        self.assertEqual(self.page.inner_text("#sshow .sscount"), "1 of %d" % n)
+        self.assertEqual(self.page.inner_text("#sshow .ssheadline"), first)
+        self.assertEqual(self.page.get_attribute("#sshow .ssopenlink", "href"), self.page.locator("#grid .tile").first.get_attribute("href"))
+        self.page.wait_for_function("document.querySelector('#sshow .sscount').innerText.startsWith('2 of')", timeout=5000)   # 1 s per article in the sample
+        self.page.click("#sshow .ssplay")                                              # pause
+        shown = self.page.inner_text("#sshow .sscount")
+        self.page.wait_for_timeout(1600)
+        self.assertEqual(self.page.inner_text("#sshow .sscount"), shown)
+        self.page.click("#sshow .ssprev"); self.page.click("#sshow .ssprev")           # back past the first one: wraps to the last
+        self.assertEqual(self.page.inner_text("#sshow .sscount"), "%d of %d" % (n, n))
+        self.page.keyboard.press("ArrowRight")
+        self.assertEqual(self.page.inner_text("#sshow .sscount"), "1 of %d" % n)
+        self.page.keyboard.press("Escape")
+        self.assertTrue(self.page.is_hidden("#sshow"))
+
+    def test_slideshow_follows_the_filters_and_leaves_the_page_alone(self):
+        self.open(section="sports")
+        self.page.click("#ssopen")
+        self.page.click("#sshow .ssplay")
+        before = self.tiles()
+        self.page.fill("#q", "story 1")
+        self.page.wait_for_function("(n) => document.querySelectorAll('#grid .tile').length < n", arg=before)
+        left = self.tiles()
+        self.assertGreater(left, 0)
+        self.page.wait_for_function("(n) => document.querySelector('#sshow .sscount').innerText.endsWith('of ' + n)", arg=left)
+        self.page.fill("#q", "no such headline")
+        self.assertIn("No articles match", self.page.inner_text("#sshow"))
+        self.page.fill("#q", "")
+        self.page.click("#ssopen")                                                     # the same button closes it
+        self.assertTrue(self.page.is_hidden("#sshow"))
+        self.assertGreater(self.tiles(), 0)
+
     def test_page_reports_when_the_configuration_cannot_load(self):
         self.page.route("**/sections.json*", lambda r: r.fulfill(status=404, body="nope"))
         self.page.goto(self.url)
