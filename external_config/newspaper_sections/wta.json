@@ -1,0 +1,19 @@
+{
+  "newspaper": "WTA",
+  "tier": "secondary",
+  "homepage": "https://www.wtatennis.com/",
+  "country": "United States",
+  "continent": "North America",
+  "focus": "sports",
+  "note": "No public RSS feed exists (checked 2 Dec 2026), so the headlines come from a Google News search limited to this site. Links go through Google News and there are no pictures.",
+  "feeds": [
+    {
+      "section": "sports",
+      "url": "https://news.google.com/rss/search?q=site%3Awtatennis.com+when%3A1d&hl=en-US&gl=US&ceid=US%3Aen",
+      "label": "WTA (via Google News)"
+    }
+  ],
+  "section_map": {},
+  "other": [],
+  "unmapped_default": "other"
+}

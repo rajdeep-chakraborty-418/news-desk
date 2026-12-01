@@ -11,6 +11,11 @@
       "section": "entertainment",
       "url": "https://www.dailymail.co.uk/tvshowbiz/index.rss",
       "label": "Daily Mail Showbiz"
+    },
+    {
+      "section": "sports",
+      "url": "https://www.dailymail.co.uk/sport/index.rss",
+      "label": "Daily Mail Sport"
     }
   ],
   "section_map": {

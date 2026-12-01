@@ -283,6 +283,8 @@ def parse_feed(xml_bytes):
             title = title[: -len(src) - 3].rstrip()
         date = parse_date(child_text(e, "pubDate", "published", "updated", "date"))
         summary = strip_html(child_text(e, "description", "summary"))
+        if src and summary.startswith(title[:40]):       # a Google News "description" only repeats the headline and the newspaper
+            summary = ""
         if len(summary) > SNIPPET_LEN:
             summary = summary[:SNIPPET_LEN].rsplit(" ", 1)[0] + "…"
         tags = [strip_html(c.text or "") for c in e if local(c.tag) == "category" and (c.text or "").strip()]

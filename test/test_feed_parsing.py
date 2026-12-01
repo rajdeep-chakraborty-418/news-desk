@@ -96,3 +96,13 @@ class OgImageTest(TestCase):
 
     def test_no_image(self):
         self.assertIsNone(fn.og_image("<html><head></head></html>", "https://news.example/"))
+
+
+class GoogleNewsItems(TestCase):
+    def test_google_news_headline_loses_the_source_suffix_and_the_repeated_description(self):
+        xml = (b'<rss><channel><item><title>Alcaraz wins Davis Cup - ATP Tour</title><link>https://news.google.com/rss/articles/x</link>'
+               b'<pubDate>Tue, 01 Dec 2026 10:00:00 GMT</pubDate><description>&lt;a href="x"&gt;Alcaraz wins Davis Cup&lt;/a&gt; &lt;font&gt;ATP Tour&lt;/font&gt;</description>'
+               b'<source url="https://www.atptour.com">ATP Tour</source></item></channel></rss>')
+        item = fn.parse_feed(xml)[0]
+        self.assertEqual(item["title"], "Alcaraz wins Davis Cup")
+        self.assertEqual(item["summary"], "")
