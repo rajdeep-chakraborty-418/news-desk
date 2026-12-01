@@ -42,6 +42,10 @@ const Layout = (() => {
     for (const id of ["homeonly", "homeview"]) $(id).hidden = !home;      // landing page only
     for (const id of ["filters", "sectionview", "reset"]) $(id).hidden = home;
     $("footnote").hidden = !home;
+    const top = $("stickytop");                                            // its height (header + filters) is where the range bar and the sidebar stick
+    const setH = () => document.documentElement.style.setProperty("--stickyh", Math.ceil(top.getBoundingClientRect().height) + "px");
+    if (window.ResizeObserver) new ResizeObserver(setH).observe(top);
+    setH();
     if (home && $("papersframe")) $("papersframe").src = "newspaper-list/?embed=1&t=" + Date.now();       // t: never show a cached copy of the list page
   }
 

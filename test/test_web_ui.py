@@ -527,6 +527,25 @@ class WebUITest(BrowserBase):
         self.page.click("#viewbox button[data-view=grid]")
         self.assertEqual(self.page.locator("#grid.list").count(), 0)
 
+    def test_title_filters_and_range_bar_stay_in_view_while_scrolling(self):
+        self.open(section="world")
+        self.page.set_viewport_size({"width": 1280, "height": 500})
+        self.page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+        self.assertGreater(self.page.evaluate("window.scrollY"), 300)
+        for sel in ("h1", "#q", "#reset", "#rangebar", "#viewbox"):
+            box = self.page.locator(sel).first.bounding_box()
+            self.assertIsNotNone(box, sel)
+            self.assertTrue(0 <= box["y"] < 220, (sel, box))                      # still at the top of the window
+        bar, top = self.page.locator("#rangebar").bounding_box(), self.page.locator("#stickytop").bounding_box()
+        self.assertGreaterEqual(bar["y"] + 1, top["y"] + top["height"])           # the range bar sits under the filters, not over them
+        self.page.click("#viewbox button[data-view=list]")                        # and its buttons work while scrolled
+        self.assertEqual(self.page.locator("#grid.list").count(), 1)
+        self.page.click("#viewbox button[data-view=grid]")
+
+    def test_home_header_does_not_stick(self):
+        self.open_home()
+        self.assertEqual(self.page.evaluate("getComputedStyle(document.getElementById('stickytop')).position"), "static")
+
     def test_page_reports_when_the_configuration_cannot_load(self):
         self.page.route("**/sections.json*", lambda r: r.fulfill(status=404, body="nope"))
         self.page.goto(self.url)
