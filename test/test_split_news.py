@@ -54,3 +54,10 @@ class SummaryLeftOut(TestCase):
         for name in ("world", "home"):
             self.assertNotIn("summary", out[name]["items"][0])
         self.assertEqual(news["items"][0]["summary"], "long text")
+
+    def test_a_section_with_the_slideshow_keeps_its_summaries(self):
+        news = {"generated_at": "x", "items": [{"title": "t", "link": "l", "summary": "long text", "sections": ["world", "sports"], "published": "2026-01-01"}]}
+        out = split_news.split(news, keep_summary={"world"})
+        self.assertEqual(out["world"]["items"][0]["summary"], "long text")
+        self.assertNotIn("summary", out["sports"]["items"][0])
+        self.assertNotIn("summary", out["home"]["items"][0])

@@ -2,13 +2,15 @@
    Self-contained: it adds its own button to the "Show articles" bar and its own panel above the article grid, and touches nothing else.
    The page only does two things (see index.html):
      Slideshow.mount({ section, label, seconds })          once, when a section page whose sections.json entry has "slideshow" is built
-     Slideshow.update(articles, { title, ago, source })    after every render(), with the articles the filters currently leave
+     Slideshow.update(articles, { title, ago, first })     after every render(), with the articles the filters AND the From/To range leave
+                                                          (first = the number of the first one in the section's list)
    A slide is a story card: picture, headline, newspaper, age and "Open original". The panel plays the articles in list order and
-   starts over at the end; the filters and the From/To range are never changed by it.   Needs slideshow.css. */
+   starts over at the end; the filters and the From/To range are never changed by it. Changing a filter or the range restarts it at the
+   first article of the new set.   Needs slideshow.css. */
 const Slideshow = (() => {
   const SECONDS = [5, 10, 15, 30, 60];
   const KEY = "sojo_slide_seconds";
-  let cfg = null, root = null, queue = [], opts = {}, at = 0, playing = false, timer = 0, startedAt = 0, spent = 0, seconds = 10, open = false;
+  let cfg = null, root = null, queue = [], queueKeys = [], opts = {}, at = 0, playing = false, timer = 0, startedAt = 0, spent = 0, seconds = 10, open = false;
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
   const $q = (sel) => root.querySelector(sel);
   const store = {
@@ -58,14 +60,17 @@ const Slideshow = (() => {
 
   function update(list, options) {
     opts = options || {};
-    const current = queue[at] && queue[at].link;
-    queue = list || [];
-    const kept = queue.findIndex((a) => a.link === current);
-    at = kept >= 0 ? kept : 0;
+    const next = list || [];
+    const key = (a) => a.link + "|" + (options && options.title ? options.title(a) : a.title);     // the English toggle changes the headline only
+    const keys = next.map(key);
+    const same = keys.length === queueKeys.length && keys.every((k, n) => k === queueKeys[n]);
+    queue = next; queueKeys = keys;
+    if (same) return;                                    // a re-render with the same articles (clock tick, view change): carry on
+    at = 0;                                              // a different set (filter, range, newspaper ...): start at its first article
     if (open) { paint(); if (playing) schedule(true); }
   }
 
-  function show() { if (!root) return; open = true; root.hidden = false; document.getElementById("ssopen").setAttribute("aria-pressed", "true"); at = Math.min(at, Math.max(0, queue.length - 1)); playing = true; paint(); schedule(true); root.scrollIntoView({ block: "nearest" }); }
+  function show() { if (!root) return; open = true; root.hidden = false; document.getElementById("ssopen").setAttribute("aria-pressed", "true"); playing = true; paint(); schedule(true); root.scrollIntoView({ block: "nearest" }); }
   function close() {
     open = false; playing = false; clearTimeout(timer);
     root.hidden = true; document.getElementById("ssopen").setAttribute("aria-pressed", "false");
@@ -99,7 +104,7 @@ const Slideshow = (() => {
 
   function paintControls() {
     $q(".ssplay").textContent = playing ? "⏸" : "▶";
-    $q(".sscount").textContent = queue.length ? `${at + 1} of ${queue.length}` : "0 articles";
+    $q(".sscount").textContent = queue.length ? `${at + 1} of ${queue.length}` + (opts.first > 1 ? ` · article #${opts.first + at}` : "") : "0 articles";
   }
   function paint() {
     paintControls();
@@ -115,6 +120,7 @@ const Slideshow = (() => {
     const meta = el("div", "ssmeta", [a.source, a.state || a.continent, opts.ago ? opts.ago(a.published) : ""].filter(Boolean).join(" · "));
     const h = el("h2", "ssheadline", opts.title ? opts.title(a) : a.title);
     text.append(meta, h);
+    if (a.summary) text.append(el("p", "sssummary", a.summary));
     if (opts.title && opts.title(a) !== a.title) text.append(el("div", "ssorig", a.title));
     const link = el("a", "ssopenlink", "Open original article ↗"); link.href = a.link; link.target = "_blank"; link.rel = "noopener noreferrer";
     text.append(link);

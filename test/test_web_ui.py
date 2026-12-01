@@ -38,7 +38,7 @@ def make_news(max_articles=120):
                       "published": (NOW - timedelta(minutes=n)).isoformat(), "source": "Gazette Home", "newspaper": "Gazette Home", "primary": True,
                       "category": "home", "sections": ["home"], "continent": "Asia", "country": "Bangladesh", "state": "Dhaka"})
     for n in range(3):
-        items.append({"title": f"Sports story {n}", "link": f"https://news.example/s{n}", "summary": "", "image": "",
+        items.append({"title": f"Sports story {n}", "link": f"https://news.example/s{n}", "summary": f"Summary of sports story {n}", "image": "",
                       "published": (NOW - timedelta(minutes=n)).isoformat(), "source": "Gamma Wire", "newspaper": "Gamma Wire", "primary": False,
                       "category": "sports", "sections": ["sports"], "continent": "Europe", "country": "United Kingdom", "state": None})
     for n, (hi, en) in enumerate([("मुंबई में मेट्रो शुरू", "Metro starts in Mumbai"), ("दिल्ली में भारी बारिश", "Heavy rain in Delhi"),
@@ -574,6 +574,19 @@ class WebUITest(BrowserBase):
         self.assertEqual(self.page.inner_text("#sshow .sscount"), "1 of %d" % n)
         self.page.keyboard.press("Escape")
         self.assertTrue(self.page.is_hidden("#sshow"))
+
+    def test_slideshow_plays_the_chosen_range_and_shows_the_description(self):
+        self.open(section="sports")
+        self.page.fill("#rfrom", "2"); self.page.fill("#rto", "3"); self.page.press("#rto", "Enter")
+        self.page.wait_for_function("document.querySelectorAll('#grid .tile').length === 2")
+        want = self.page.locator("#grid .tile h2").first.inner_text()
+        self.page.click("#ssopen"); self.page.click("#sshow .ssplay")
+        self.assertEqual(self.page.inner_text("#sshow .sscount"), "1 of 2 · article #2")
+        self.assertEqual(self.page.inner_text("#sshow .ssheadline"), want)
+        self.assertEqual(self.page.inner_text("#sshow .sssummary"), "Summary of " + want.replace("Sports", "sports"))
+        self.page.fill("#rfrom", "3"); self.page.press("#rfrom", "Enter")              # a new range restarts at its first article
+        self.page.wait_for_function("document.querySelectorAll('#grid .tile').length === 1")
+        self.assertEqual(self.page.inner_text("#sshow .sscount"), "1 of 1 · article #3")
 
     def test_slideshow_follows_the_filters_and_leaves_the_page_alone(self):
         self.open(section="sports")

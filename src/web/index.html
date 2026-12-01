@@ -621,7 +621,7 @@ function render() {
     grid.append(d);
   }
   shown.forEach((it, k) => grid.append(makeTile(it, from + k)));
-  if ((SECTION_CFG[state.section] || {}).slideshow) Slideshow.update(list.slice(0, total), { title: shownTitle, ago });   // the slideshow module plays what the filters leave
+  if ((SECTION_CFG[state.section] || {}).slideshow) Slideshow.update(shown, { title: shownTitle, ago, first: from });   // the slideshow module plays what the filters and the range leave
   $("rcount").textContent = !total ? "0 matching articles"
     : shown.length ? `Showing ${from}–${from + shown.length - 1} of ${total} matching articles` : `0 of ${total} matching articles`;
   const quick = $("rquick"); quick.replaceChildren();
