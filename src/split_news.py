@@ -4,7 +4,8 @@
     site/data/home.json            a pool per section for the Home page's Today's Picks: the newest HOME_WITH_PICTURE stories with
                                    a picture and the newest HOME_WITHOUT_PICTURE without (the picks are drawn at random from them)
 
-Each file has the same shape as news.json (generated_at, range_hours, max_articles, topics, items) without the feed statuses.
+Each file has the same shape as news.json (generated_at, range_hours, max_articles, topics, items) without the feed statuses and
+without each story's "summary" (the pages do not show it; news.json keeps it).
 site/news.json stays: the newspaper-list page and older pages still read it, and every data file can be rebuilt from it.
 Run after the translation step, so the English headlines are in the files too.   Usage: python3 src/split_news.py [site_dir]"""
 import json
@@ -21,7 +22,7 @@ def has_picture(item):
 
 def split(news):
     """Returns {file name (without .json): payload} for every section found in the stories, plus 'home'."""
-    items = news.get("items", [])
+    items = [{k: v for k, v in i.items() if k != "summary"} for i in news.get("items", [])]      # the pages show no description: leave it out
     head = {k: news[k] for k in ("generated_at", "range_hours", "max_articles", "demo") if k in news}
     topics = news.get("topics") or {}
     keys = []

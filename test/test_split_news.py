@@ -45,3 +45,12 @@ class SplitTest(TestCase):
             split_news.write({"items": [item(1, ["world"])]}, d)
             self.assertFalse((pathlib.Path(d) / "data" / "regional.json").exists())
             self.assertEqual(json.loads((pathlib.Path(d) / "data" / "world.json").read_text())["items"][0]["title"], "T1")
+
+
+class SummaryLeftOut(TestCase):
+    def test_data_files_carry_no_summary_but_the_input_is_untouched(self):
+        news = {"generated_at": "x", "items": [{"title": "t", "link": "l", "summary": "long text", "sections": ["world"], "published": "2026-01-01"}]}
+        out = split_news.split(news)
+        for name in ("world", "home"):
+            self.assertNotIn("summary", out[name]["items"][0])
+        self.assertEqual(news["items"][0]["summary"], "long text")
