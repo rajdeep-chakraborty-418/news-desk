@@ -39,7 +39,7 @@ OG_BUDGET_SECONDS = 150              # time allowed for fetching missing article
 OG_MAX_ITEMS = 900                   # raised in proportion when more stories are requested
 TIMEOUT = 30
 USER_AGENT = "NewsHubBot/1.0 (headline aggregator; links back to originals)"
-SNIPPET_LEN = 320                     # the description kept per story (shown in the slideshow panel)
+SNIPPET_LEN = 1000                    # the description kept per story (shown in the slideshow panel)
 
 # The sections and their keyword rules come from external_config/sections.json (see config.py); main() loads them.
 SECTIONS = []          # validated section definitions, in tab order
