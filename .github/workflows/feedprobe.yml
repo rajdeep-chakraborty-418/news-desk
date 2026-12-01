@@ -8,27 +8,12 @@ jobs:
       - run: |
           python3 - <<'PY'
           import re, urllib.request
-          BUA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
-          def get(u, ua):
-              return urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": ua, "Accept": "*/*"}), timeout=25).read().decode("utf-8", "replace")
-          C = """https://www.tennis.com/roots/rss-feeds/news
-          https://www.tennis.com/roots/rss-feeds/news/
-          https://www.atptour.com/en/media/rss-feed/xml-feed
-          https://www.eurosport.co.uk/rss.xml
-          https://www.eurosport.fr/rss.xml
-          https://www.eurosport.com/rss.xml""".split()
-          for u in C:
+          for site in ("tennis.com", "wtatennis.com", "atptour.com", "eurosport.com"):
+              u = f"https://news.google.com/rss/search?q=site:{site}+when:2d&hl=en-US&gl=US&ceid=US:en"
               try:
-                  b = get(u.strip(), BUA)
-                  print("PROBE|OK|", u.strip(), "items", len(re.findall(r"<item\b|<entry\b", b)), re.findall(r"<title[^>]*>(?:<!\[CDATA\[)?([^<\]]*)", b)[1:3])
+                  r = urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "NewsHubBot/1.0 (headline aggregator; links back to originals)"}), timeout=25)
+                  b = r.read().decode("utf-8", "replace")
+                  print("PROBE|OK|", site, "items", len(re.findall(r"<item>", b)), re.findall(r"<title>([^<]*)", b)[1:4], re.findall(r"<source[^>]*>([^<]*)", b)[:3])
               except Exception as e:
-                  print("PROBE|FAIL|", u.strip(), str(e)[:90])
-          for h in ("https://www.wtatennis.com/", "https://www.wtatennis.com/news", "https://www.tennis.com/", "https://www.eurosport.com/", "https://www.eurosport.com/tennis/", "https://www.atptour.com/en/news"):
-              try:
-                  b = get(h, BUA)
-                  links = re.findall(r"<link[^>]+(?:rss|atom)[^>]*>", b, re.I)
-                  print("PROBE|HOME|", h, len(b), links[:4])
-                  print("PROBE|HREF|", h, sorted(set(re.findall(r'href="([^"]*(?:rss|feed)[^"]*)"', b, re.I)))[:6])
-              except Exception as e:
-                  print("PROBE|HOMEFAIL|", h, str(e)[:90])
+                  print("PROBE|FAIL|", site, str(e)[:90])
           PY
