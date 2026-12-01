@@ -261,7 +261,7 @@ function bySection() {
   return state.items.filter(i =>
     i.sections.includes(state.section) &&
     (!state.kinds.size || state.kinds.has(i.primary ? "primary" : "secondary")) &&
-    (!q || ((state.english && i.title_en ? i.title_en + " " : "") + i.title + " " + i.summary + " " + i.source + " " + i.country + " " + (i.state || "")).toLowerCase().includes(q)));
+    (!q || ((state.english && i.title_en ? i.title_en + " " : "") + i.title + " " + i.source + " " + i.country + " " + (i.state || "")).toLowerCase().includes(q)));
 }
 
 // A public image proxy used only as a second try when the publisher's own image URL fails to load.
@@ -510,7 +510,6 @@ function makeTile(i, n) {
   const h = document.createElement("h2"); h.textContent = shownTitle(i);
   body.append(meta, h);
   if (state.english && i.title_en && i.title_en !== i.title) { const o = document.createElement("div"); o.className = "orig"; o.lang = ""; o.textContent = i.title; body.append(o); }
-  if (i.summary) { const p = document.createElement("p"); p.textContent = i.summary; body.append(p); }
   const f = document.createElement("div"); f.className = "foot";
   const s = document.createElement("span"); s.className = "src"; s.textContent = i.source;
   const r = document.createElement("span");
