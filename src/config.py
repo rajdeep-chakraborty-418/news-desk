@@ -221,6 +221,20 @@ def load_all(directory=None):
     return sections, load_feeds(sections, load_newspapers(sections, directory))
 
 
+LEGAL_DEFAULTS = {"site_name": "News Desk", "site_url": "", "operator": "[YOUR NAME]", "contact_email": "[YOUR EMAIL]", "grievance_officer": "[NAME]",
+                  "postal_address": "[ADDRESS]", "governing_law": "India", "courts": "[CITY], India", "takedown_days": "7", "effective_date": "1 December 2026"}
+
+
+def load_legal(directory=None):
+    """external_config/legal.json: the operator's details used in the legal pages (see legal_pages.py)."""
+    if not (Path(directory or config_dir()) / "legal.json").exists():          # a config folder without it (the tests') gets all placeholders
+        return dict(LEGAL_DEFAULTS)
+    data = _read("legal.json", directory or config_dir())
+    if not isinstance(data, dict) or not all(isinstance(v, str) for v in data.values()):
+        raise ConfigError("legal.json must be an object of text values")
+    return data
+
+
 def public_sections(sections):
     """What the web page needs to draw the tabs and their colours."""
     return [{k: s[k] for k in ("key", "label", "color", "continent_filter", "tier", "rank", "description", "slideshow") if k in s} for s in sections]

@@ -1,0 +1,13 @@
+:root { --bg: #f4f2ed; --ink: #1c1b19; --muted: #66625a; --line: #d9d5cb; --card: #fff; --link: #1b4fa8; }
+@media (prefers-color-scheme: dark) { :root { --bg: #16150f; --ink: #ecebe6; --muted: #a29d90; --line: #36332b; --card: #201f19; --link: #8db4ff; } }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.65 Georgia, "Times New Roman", serif; }
+.wrap { max-width: 800px; margin: 0 auto; padding: 24px 18px 60px; }
+a { color: var(--link); }
+.back { font: 14px system-ui, sans-serif; text-decoration: none; }
+h1 { font-size: clamp(28px, 5vw, 40px); letter-spacing: -.01em; margin: 14px 0 4px; }
+h2 { font-size: 21px; margin: 30px 0 6px; }
+.meta { color: var(--muted); font: 14px system-ui, sans-serif; margin-bottom: 18px; }
+.notice { font: 14px/1.5 system-ui, sans-serif; background: var(--card); border: 1px solid var(--line); border-left: 4px solid #d98b0b; border-radius: 8px; padding: 10px 14px; margin: 14px 0; }
+mark.todo { background: #fff3a8; color: #5b4500; padding: 0 3px; border-radius: 3px; }
+ul { padding-left: 22px; } li { margin: 4px 0; }
+nav.legalnav { margin-top: 40px; padding-top: 14px; border-top: 1px solid var(--line); font: 14px system-ui, sans-serif; color: var(--muted); }

@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 import backgrounds
+import legal_pages
 import config
 import settings
 
@@ -27,6 +28,9 @@ def build(out_dir=None, web_dir=None):
     (out / "sections.json").write_text(json.dumps(config.public_sections(sections), ensure_ascii=False, separators=(",", ":")))
     (out / "papers.json").write_text(json.dumps(papers, ensure_ascii=False, separators=(",", ":")))
     backgrounds.build(out, {s["key"] for s in sections})     # image sets from external_config/backgrounds/
+    todo = legal_pages.build(out, config.load_legal())          # Terms, Privacy, Code of Ethics, Takedown from src/legal/ + external_config/legal.json
+    if todo:
+        print("WARNING: external_config/legal.json still has placeholders to fill in: " + ", ".join(todo))
     return len(sections), len(papers), out
 
 
