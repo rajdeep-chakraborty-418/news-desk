@@ -644,6 +644,14 @@ class WebUITest(BrowserBase):
     def fmt(self, ms):
         return self.page.evaluate("(ms) => RefreshInfo.format(ms)", ms)
 
+    def test_the_title_has_a_two_line_aggregator_and_copyright_note(self):
+        for open_ in (lambda: self.open_home(), lambda: self.open(section="world")):
+            open_()
+            t = self.page.inner_text("#tagline")
+            self.assertIn("aggregator", t); self.assertIn("not a news generator", t); self.assertIn("belong to their publishers", t)
+            self.assertEqual(len(t.strip().split("\n")), 2)
+            self.assertEqual(self.page.get_attribute("#tagline a", "href"), "legal/takedown.html")
+
     def test_home_has_no_refresh_button_or_options(self):
         self.open_home()
         for sel in ("#refresh", "#range", "#count", "#cooldown", "#refmsg"):

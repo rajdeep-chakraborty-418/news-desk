@@ -19,6 +19,9 @@
   header { padding: 24px 0 12px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 20px; border-bottom: 3px double var(--ink); }
   h1 { margin: 0; font-size: clamp(28px, 5vw, 44px); letter-spacing: -.02em; color: var(--brand); }   /* the whole headline is one colour: black (light text in dark mode) */
   h1 span { color: inherit; }
+  .tagline { margin: 2px 0 6px; max-width: 900px; font: 12.5px/1.45 system-ui, sans-serif; color: var(--muted); }
+  .tagline a { color: inherit; }
+  body[data-mode="section"] .tagline { font-size: 11.5px; margin: 0 0 4px; }
   .hright { margin-left: auto; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: flex-end; }
   .updated { font: 13px/1.45 system-ui, sans-serif; text-align: right; color: var(--muted); padding: 8px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
   .ulead { display: flex; align-items: center; justify-content: flex-end; gap: 8px; color: var(--ink); font-weight: 700; font-size: 14px; }
@@ -117,6 +120,8 @@
       <div class="titlerow">
         <h1><a id="homelink">SoJo News <span>Desk</span><span id="secname"></span></a></h1>
       </div>
+      <p class="tagline" id="tagline">A news <strong>aggregator</strong>, not a news generator: each story is written by the newspaper named on its card; we only link to it.<br>
+        Headlines, pictures and text belong to their publishers; tap a story to read the original. <a href="legal/takedown.html">Copyright &amp; takedown</a></p>
       <button class="reset" id="reset" type="button" title="Clear every selection and filter">Reset</button>
     </div>
     <div class="hright" id="enbox" hidden>
