@@ -138,3 +138,31 @@ jobs:
       - id: deployment2
         if: steps.gate.outputs.go == 'true' && steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v4
+      - id: verify
+        name: Verify the live site now serves this refresh (Pages can report success yet keep serving the old files)
+        if: steps.gate.outputs.go == 'true' && github.event_name == 'workflow_dispatch'
+        continue-on-error: true
+        run: |
+          want=$(python3 -c "import json; print(json.load(open('site/refresh.json'))['refreshed_at'])")
+          for i in $(seq 1 12); do
+            got=$(curl -fsS "${{ steps.pages.outputs.base_url }}/refresh.json?v=$RANDOM$i" | python3 -c "import sys,json; print(json.load(sys.stdin).get('refreshed_at',''))" || true)
+            echo "live=$got want=$want"
+            [ "$got" = "$want" ] && exit 0
+            sleep 20
+          done
+          exit 1
+      - id: redeploy
+        name: Live site is stale - deploy the same build again
+        if: steps.verify.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+      - name: Verify again after the redeploy (fail the run loudly if the site is still stale)
+        if: steps.verify.outcome == 'failure'
+        run: |
+          want=$(python3 -c "import json; print(json.load(open('site/refresh.json'))['refreshed_at'])")
+          for i in $(seq 1 12); do
+            got=$(curl -fsS "${{ steps.pages.outputs.base_url }}/refresh.json?v=$RANDOM$i" | python3 -c "import sys,json; print(json.load(sys.stdin).get('refreshed_at',''))" || true)
+            echo "live=$got want=$want"
+            [ "$got" = "$want" ] && exit 0
+            sleep 20
+          done
+          echo "::error::Live site still serves an older refresh"; exit 1
