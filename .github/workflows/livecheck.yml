@@ -1,0 +1,19 @@
+name: livecheck
+on: workflow_dispatch
+permissions:
+  contents: read
+  deployments: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "NOW $(date -u +%FT%TZ)"
+          for i in 1 2 3; do
+            curl -sS -D - "https://rajdeep-chakraborty-418.github.io/news-desk/refresh.json?x=$RANDOM" | sed 's/^/LIVE|/' | head -22
+          done
+          curl -sS "https://rajdeep-chakraborty-418.github.io/news-desk/news.json" | python3 -c "import sys,json; d=json.load(sys.stdin); print('LIVE|news generated_at', d.get('generated_at'), len(d['items']))"
+          for id in $(gh api repos/$GITHUB_REPOSITORY/deployments?per_page=6 --jq '.[].id'); do
+            gh api repos/$GITHUB_REPOSITORY/deployments/$id/statuses --jq '.[0]|"LIVE|deploy "+.created_at+" "+.state' ; done
+        env:
+          GH_TOKEN: ${{ github.token }}
