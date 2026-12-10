@@ -133,7 +133,7 @@ def feed_categories(feeds):
 
 
 def discover(paper):
-    res = {"name": paper["name"], "tier": paper["tier"], "homepage": paper["homepage"], "country": paper.get("country", ""),
+    res = {"name": paper["name"], "homepage": paper["homepage"], "country": paper.get("country", ""),
            "configured": [{"section": f["section"], "url": f["url"]} for f in paper["feeds"]], "menu": [], "rss": [],
            "feed_categories": [], "error": ""}
     try:
@@ -150,12 +150,12 @@ def discover(paper):
 
 def main(out="discovered_sections.json"):
     raw = config.load_newspapers(config.load_sections())
-    papers = [dict(n, tier=t) for t in ("primary", "secondary") for n in raw[t]]
+    papers = list(raw)
     with ThreadPoolExecutor(max_workers=12) as pool:
         results = list(pool.map(discover, papers))
     json.dump(results, open(out, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     for r in results:      # one compact line per newspaper, so the result can be read from the workflow log
-        print("DISC|" + json.dumps({"n": r["name"], "t": r["tier"], "e": r["error"][:60],
+        print("DISC|" + json.dumps({"n": r["name"], "e": r["error"][:60],
               "m": [[m["text"], urlparse(m["url"]).path] for m in r["menu"]], "r": [x["url"] for x in r["rss"]][:6],
               "c": r["feed_categories"][:20]}, ensure_ascii=False, separators=(",", ":")))
     ok = sum(1 for r in results if r["menu"])

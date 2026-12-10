@@ -80,28 +80,27 @@ class LoadNewspapersTest(TestCase):
             config.load_newspapers(self.sections, d)
         self.assertIn(message, str(cm.exception))
 
-    def test_loads_primary_and_secondary_nodes(self):
+    def test_loads_every_newspaper_in_file_order(self):
         data = config.load_newspapers(self.sections, support.SAMPLE_CONFIG)
-        self.assertEqual([p["name"] for p in data["primary"]], ["Alpha Times", "Gazette Home"])
-        self.assertEqual([p["name"] for p in data["secondary"]], ["Beta Post", "Gamma Wire", "Hidden Search"])
+        self.assertEqual([p["name"] for p in data], ["Alpha Times", "Gazette Home", "Beta Post", "Gamma Wire", "Hidden Search"])
 
     def test_validation_errors_name_the_newspaper(self):
-        self._bad(lambda d: d["primary"][0].pop("name"), "'name' is required")
-        self._bad(lambda d: d["primary"][0].update(homepage="alphatimes.example"), "'homepage' must be a web address")
-        self._bad(lambda d: d["primary"][0].update(continent="Atlantis"), "'continent' must be one of")
-        self._bad(lambda d: d["primary"][0].update(feeds=[]), "needs at least one entry in 'feeds'")
-        self._bad(lambda d: d["primary"][0]["feeds"][0].update(url="ftp://x"), "every feed needs a 'url'")
-        self._bad(lambda d: d["primary"][0]["feeds"][0].update(section="cooking"), "'cooking', which is not in sections.json")
-        self._bad(lambda d: d["secondary"][0]["feeds"][0].update(continent="Mars"), "unknown continent")
+        self._bad(lambda d: d[0].pop("name"), "'name' is required")
+        self._bad(lambda d: d[0].update(homepage="alphatimes.example"), "'homepage' must be a web address")
+        self._bad(lambda d: d[0].update(continent="Atlantis"), "'continent' must be one of")
+        self._bad(lambda d: d[0].update(feeds=[]), "needs at least one entry in 'feeds'")
+        self._bad(lambda d: d[0]["feeds"][0].update(url="ftp://x"), "every feed needs a 'url'")
+        self._bad(lambda d: d[0]["feeds"][0].update(section="cooking"), "'cooking', which is not in sections.json")
+        self._bad(lambda d: d[2]["feeds"][0].update(continent="Mars"), "unknown continent")
         with self.assertRaises(config.ConfigError) as cm:
-            data = copy.deepcopy(SAMPLE_NEWSPAPERS); data["primary"][0]["feeds"][0]["section"] = "cooking"
+            data = copy.deepcopy(SAMPLE_NEWSPAPERS); data[0]["feeds"][0]["section"] = "cooking"
             config.load_newspapers(self.sections, write_config(self.tmp / "d", newspapers=data))
         self.assertIn("Alpha Times", str(cm.exception))
 
     def test_feed_in_a_section_that_was_removed_from_sections_json_is_rejected(self):
         fewer = [s for s in self.sections if s["key"] != "defence"]
         data = copy.deepcopy(SAMPLE_NEWSPAPERS)
-        data["secondary"][0]["feeds"][0]["section"] = "defence"
+        data[2]["feeds"][0]["section"] = "defence"
         d = write_config(self.tmp / "c", newspapers=data)
         with self.assertRaises(config.ConfigError):
             config.load_newspapers(fewer, d)
@@ -113,10 +112,9 @@ class FlattenTest(TestCase):
         self.sections, self.feeds = config.load_all(support.SAMPLE_CONFIG)
         self.by_url = {f["url"]: f for f in self.feeds}
 
-    def test_one_entry_per_feed_with_primary_from_the_node(self):
+    def test_one_entry_per_feed(self):
         self.assertEqual(len(self.feeds), 6)
-        self.assertTrue(self.by_url["https://www.alphatimes.example/rss/india.xml"]["primary"])
-        self.assertFalse(self.by_url["https://betapost.example/rss"]["primary"])
+        self.assertNotIn("primary", self.by_url["https://www.alphatimes.example/rss/india.xml"])
 
     def test_source_label_defaults_to_the_newspaper_name(self):
         self.assertEqual(self.by_url["https://www.alphatimes.example/rss/india.xml"]["source"], "Alpha Times")
@@ -148,25 +146,24 @@ class PublicListsTest(TestCase):
         self.assertEqual(pub[0], {"key": "home", "label": "Home News", "color": {"light": "#b0123a", "dark": "#ff7a9a"}})
         self.assertNotIn("keywords", pub[3])
 
-    def test_dropdown_list_is_sorted_skips_unlisted_and_marks_primary(self):
+    def test_dropdown_list_is_sorted_skips_unlisted(self):
         pub = config.public_newspapers(self.newspapers)
         self.assertEqual([p["name"] for p in pub], ["Alpha Times", "Beta Post", "Gamma Wire", "Gazette Home"])
         self.assertNotIn("Hidden Search", [p["name"] for p in pub])
         by = {p["name"]: p for p in pub}
-        self.assertTrue(by["Alpha Times"]["primary"] and not by["Beta Post"]["primary"])
+        self.assertNotIn("primary", by["Alpha Times"])
         self.assertEqual(by["Gamma Wire"]["country"], "International")          # no country given
         self.assertEqual(by["Gamma Wire"]["continent"], "Other")
         self.assertEqual(by["Alpha Times"]["url"], "https://www.alphatimes.example/")
 
-    def test_a_homepage_listed_twice_appears_once_as_primary_and_keeps_both_names(self):
+    def test_a_homepage_listed_twice_appears_once_as_the_first_entry_and_keeps_both_names(self):
         data = copy.deepcopy(SAMPLE_NEWSPAPERS)
-        dup = copy.deepcopy(data["primary"][0]); dup["name"] = "Alpha Times Brunch"
-        data["secondary"].append(dup)
+        dup = copy.deepcopy(data[0]); dup["name"] = "Alpha Times Brunch"
+        data.append(dup)
         pub = config.public_newspapers(data)
         alpha = [p for p in pub if "alphatimes" in p["url"]]
         self.assertEqual([p["name"] for p in alpha], ["Alpha Times"])
         self.assertEqual(alpha[0]["names"], ["Alpha Times", "Alpha Times Brunch"])      # stories from either name belong to it
-        self.assertTrue(alpha[0]["primary"])
 
     def test_every_entry_lists_its_own_name(self):
         for p in config.public_newspapers(self.newspapers):
@@ -174,7 +171,7 @@ class PublicListsTest(TestCase):
 
     def test_sort_ignores_a_leading_the(self):
         data = copy.deepcopy(SAMPLE_NEWSPAPERS)
-        data["secondary"][0]["name"] = "The Zebra Post"; data["secondary"][0]["homepage"] = "https://zebra.example/"
+        data[2]["name"] = "The Zebra Post"; data[2]["homepage"] = "https://zebra.example/"
         names = [p["name"] for p in config.public_newspapers(data)]
         self.assertEqual(names[-1], "The Zebra Post")
 
@@ -183,7 +180,7 @@ class ConfigDirTest(TestCase):
     def test_environment_variable_selects_the_folder(self):
         import os
         d = write_config(self.tmp / "other", sections={"sections": [SAMPLE_SECTIONS["sections"][2]]},
-                         newspapers={"primary": [], "secondary": SAMPLE_NEWSPAPERS["secondary"][:1]})
+                         newspapers=SAMPLE_NEWSPAPERS[2:3])
         old = os.environ["NEWSDESK_CONFIG_DIR"]
         os.environ["NEWSDESK_CONFIG_DIR"] = str(d)
         try:

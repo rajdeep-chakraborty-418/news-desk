@@ -31,20 +31,20 @@ def make_news(max_articles=120):
         country, continent = COUNTRIES[n % 5]
         items.append({"title": f"World story {n}", "link": f"https://news.example/w{n}", "summary": "", "image": "",
                       "published": (NOW - timedelta(minutes=n)).isoformat(), "source": "Alpha Times" if n % 4 == 0 else "Beta Post",
-                      "newspaper": "Alpha Times" if n % 4 == 0 else "Beta Post", "primary": n % 4 == 0, "category": "world", "sections": ["world"] + (["defence"] if n % 10 == 0 else []),
+                      "newspaper": "Alpha Times" if n % 4 == 0 else "Beta Post", "category": "world", "sections": ["world"] + (["defence"] if n % 10 == 0 else []),
                       "continent": continent, "country": country, "state": None})
     for n in range(5):
         items.append({"title": f"Home story {n}", "link": f"https://news.example/h{n}", "summary": "", "image": "",
-                      "published": (NOW - timedelta(minutes=n)).isoformat(), "source": "Gazette Home", "newspaper": "Gazette Home", "primary": True,
+                      "published": (NOW - timedelta(minutes=n)).isoformat(), "source": "Gazette Home", "newspaper": "Gazette Home",
                       "category": "home", "sections": ["home"], "continent": "Asia", "country": "Bangladesh", "state": "Dhaka"})
     for n in range(3):
         items.append({"title": f"Sports story {n}", "link": f"https://news.example/s{n}", "summary": f"Summary of sports story {n}", "image": "",
-                      "published": (NOW - timedelta(minutes=n)).isoformat(), "source": "Gamma Wire", "newspaper": "Gamma Wire", "primary": False,
+                      "published": (NOW - timedelta(minutes=n)).isoformat(), "source": "Gamma Wire", "newspaper": "Gamma Wire",
                       "category": "sports", "sections": ["sports"], "continent": "Europe", "country": "United Kingdom", "state": None})
     for n, (hi, en) in enumerate([("मुंबई में मेट्रो शुरू", "Metro starts in Mumbai"), ("दिल्ली में भारी बारिश", "Heavy rain in Delhi"),
                                   ("चेन्नई में बाढ़", "Flood in Chennai"), ("पुणे में आग", None)]):
         items.append({"title": hi, "link": f"https://news.example/r{n}", "summary": "", "image": "", "published": (NOW - timedelta(minutes=n)).isoformat(),
-                      "source": "Navbharat Times", "newspaper": "Navbharat Times", "primary": False, "category": "showbiz", "sections": ["showbiz"],
+                      "source": "Navbharat Times", "newspaper": "Navbharat Times", "category": "showbiz", "sections": ["showbiz"],
                       "continent": "Asia", "country": "India", "state": None, **({"title_en": en} if en else {}),
                       "topics": ["Maharashtra (महाराष्ट्र)"] if n < 2 else ["Tamil Nadu (தமிழ்நாடு)"]})
     for it in items:                                    # pictures on some stories (the Home page ignores them)
@@ -182,7 +182,6 @@ class WebUITest(BrowserBase):
         self.assertTrue(tile.get_attribute("href").startswith("https://news.example/h"))
         self.assertIn("dhaka", tile.inner_text().lower())                         # state shown for regional papers
         self.assertIn("Gazette Home", tile.inner_text())
-        self.assertIn("Primary", tile.inner_text())
 
     # ---------------------------------------------------------------- article range and numbering
     def nums(self):
@@ -216,7 +215,7 @@ class WebUITest(BrowserBase):
 
     def test_range_beyond_the_matches_says_so(self):
         self.open(); self.tab("World Desk")
-        self.page.check("#fPrimary")                                          # 33 primary stories
+        self.page.fill("#q", "Alpha")                                         # 33 Alpha Times stories
         self.set_range(40, 60)
         self.assertEqual(self.tiles(), 0)
         self.assertIn("only 33 match", self.page.inner_text("#grid"))
@@ -232,7 +231,7 @@ class WebUITest(BrowserBase):
 
     def test_numbers_are_within_the_filtered_list_and_the_range_works_with_every_filter(self):
         self.open(); self.tab("World Desk")
-        self.page.check("#fPrimary")
+        self.page.fill("#q", "Alpha")
         self.assertEqual(self.tiles(), 33)
         self.assertEqual(self.nums(), list(range(1, 34)))
         self.set_range(5, 10)
@@ -356,7 +355,7 @@ class WebUITest(BrowserBase):
         self.open(section="money")
         self.assertFalse(self.page.is_visible("#chips"))
         self.assertEqual(self.page.locator("#chips button").count(), 0)
-        for sel in ("#kind", "#q", "#sidebox", "#reset"):                           # the other filters stay
+        for sel in ("#q", "#sidebox", "#reset"):                           # the other filters stay
             self.assertTrue(self.page.is_visible(sel), sel)
         self.page.goto(self.url + "?section=money&continent=Asia")                  # a continent in the address is ignored here
         self.page.wait_for_function("document.querySelectorAll('#grid > *').length > 0")
@@ -430,32 +429,6 @@ class WebUITest(BrowserBase):
         self.page.fill("#q", "no such words")
         self.assertEqual(self.page.locator("#grid .empty").count(), 1)
 
-    def test_primary_and_secondary_checkboxes(self):
-        self.open(); self.tab("World Desk")
-        self.page.check("#fPrimary")
-        self.assertEqual(self.page.locator("#grid .pri").count(), self.tiles())          # only primary stories
-        self.page.check("#fSecondary")                                                   # both -> everything
-        self.assertEqual(self.tiles(), 50)
-        self.page.uncheck("#fPrimary")                                                   # secondary only
-        self.assertEqual(self.page.locator("#grid .pri").count(), 0)
-        self.page.uncheck("#fSecondary")
-        self.assertEqual(self.tiles(), 50)
-
-    def test_source_type_applies_on_top_of_existing_filters(self):
-        self.open(); self.tab("World Desk")
-        self.page.click("#chips button:text-is('Europe')")
-        self.country_row("France").locator("input.cc").check()
-        before = self.tiles()                                                            # all France stories
-        self.page.fill("#q", "story 1")
-        narrowed = self.tiles()
-        self.page.check("#fPrimary")
-        after = self.tiles()
-        self.assertEqual(before, 26)
-        self.assertLessEqual(after, narrowed)
-        self.assertTrue(all(self.page.locator("#grid .tile").nth(i).locator(".pri").count() == 1 for i in range(after)))
-        self.assertEqual(self.page.input_value("#q"), "story 1")                         # earlier filters still in force
-        self.assertEqual(self.page.inner_text("#selnote"), "2 newspapers selected")
-        self.assertEqual(self.page.locator("#chips button[aria-pressed=true]").inner_text(), "Europe")
 
     def test_headline_is_entirely_black(self):
         self.open_home()
@@ -488,7 +461,7 @@ class WebUITest(BrowserBase):
         self.open(section="world")
         start = self.snapshot()
         self.page.click("#chips button:text-is('Europe')")
-        self.page.fill("#q", "story 1"); self.page.check("#fPrimary"); self.page.fill("#cq", "fr")
+        self.page.fill("#q", "story 1"); self.page.fill("#cq", "fr")
         self.country_row("France").locator("input.cc").check()
         self.assertNotEqual(self.snapshot(), start)
         self.page.click("#reset")
@@ -497,7 +470,7 @@ class WebUITest(BrowserBase):
     def snapshot(self):
         p = self.page
         return dict(tab=p.evaluate("new URLSearchParams(location.search).get('section')"), chip=p.locator("#chips button[aria-pressed=true]").inner_text(),
-                    q=p.input_value("#q"), cq=p.input_value("#cq"), pri=p.is_checked("#fPrimary"), sec=p.is_checked("#fSecondary"),
+                    q=p.input_value("#q"), cq=p.input_value("#cq"),
                     sel=p.inner_text("#selnote"), tiles=self.tiles())
 
     def test_reset_button_sits_under_the_logo(self):
@@ -672,10 +645,11 @@ class WebUITest(BrowserBase):
         from datetime import datetime, timezone
         now = datetime.now(timezone.utc)
         sched = (now - timedelta(hours=2)).isoformat()
-        scheduled = self.record_page({"refreshed_at": sched, "kind": "scheduled", "range_hours": 72, "max_articles": 250, "last_scheduled_at": sched})
+        slot = {"every_minutes": 240, "anchor": (now - timedelta(hours=3)).strftime("%Y-%m-%dT%H:%M:%SZ"), "grace_minutes": 15}   # the last slot was 3 h ago: both records are newer than it, whatever the clock says
+        scheduled = self.record_page({"refreshed_at": sched, "kind": "scheduled", "range_hours": 72, "max_articles": 250, "last_scheduled_at": sched}, slot)
         self.page.unroute_all()
         adhoc = self.record_page({"refreshed_at": (now - timedelta(minutes=3)).isoformat(), "kind": "adhoc", "range_hours": 6,
-                                  "max_articles": 50, "last_scheduled_at": sched})
+                                  "max_articles": 50, "last_scheduled_at": sched}, slot)
         self.assertEqual(adhoc["lastrefresh"], "Updated 3 minutes ago")
         self.assertEqual(scheduled["lastrefresh"], "Updated 2 hours ago")
         self.assertEqual(adhoc["nextrefresh"], scheduled["nextrefresh"])                    # the slot did not move
@@ -907,9 +881,9 @@ class HomeAndTabsTest(BrowserBase):
                 self.go(key)
             tabs[key] = info.value
             tabs[key].wait_for_function("document.querySelectorAll('#grid > *').length > 0")
-        tabs["world"].click("#chips button:text-is('Europe')"); tabs["world"].check("#fPrimary")
+        tabs["world"].click("#chips button:text-is('Europe')"); tabs["world"].fill("#q", "Alpha")
         self.assertEqual(tabs["sports"].locator("#chips button[aria-pressed=true]").inner_text(), "All")
-        self.assertFalse(tabs["sports"].is_checked("#fPrimary"))
+        self.assertEqual(tabs["sports"].input_value("#q"), "")
         self.assertEqual(tabs["sports"].locator("#grid .tile").count(), 3)
 
     def test_filters_survive_a_reload_and_a_new_tab_starts_clean(self):
@@ -1033,7 +1007,6 @@ class NewspaperPageTest(BrowserBase):
         tile = self.page.locator("a.front")
         self.assertEqual(self.page.inner_text(".mname"), "Alpha Times")
         self.assertIn("INDIA · ASIA", self.page.inner_text(".mmeta").upper())
-        self.assertIn("primary", self.page.inner_text(".mmeta").lower())
         # Alpha Times has stories 0, 4, 8, 12 ... (newest first); the lead is the newest, nine more follow
         self.assertEqual(self.page.inner_text("#lead h3"), "World story 0")
         self.assertEqual(self.page.locator(".rest article h4").all_inner_texts(), [f"World story {n}" for n in range(4, 40, 4)])

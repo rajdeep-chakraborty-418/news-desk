@@ -27,16 +27,13 @@ SAMPLE_SECTIONS = {"sections": [
     {"key": "money", "label": "Money Desk", "color": {"light": "#6b4e16", "dark": "#d9b25f"}},
 ]}
 
-SAMPLE_NEWSPAPERS = {
-    "primary": [
+SAMPLE_NEWSPAPERS = [
         {"name": "Alpha Times", "homepage": "https://www.alphatimes.example/", "country": "India", "continent": "Asia",
          "feeds": [{"section": "india", "url": "https://www.alphatimes.example/rss/india.xml"},
                    {"section": "world", "url": "https://www.alphatimes.example/rss/world.xml", "general": True,
                     "label": "Alpha Times (World)"}]},
         {"name": "Gazette Home", "homepage": "https://gazettehome.example/", "country": "Bangladesh", "continent": "Asia",
          "feeds": [{"section": "home", "url": "https://gazettehome.example/feed", "state": "Dhaka"}]},
-    ],
-    "secondary": [
         {"name": "Beta Post", "homepage": "https://betapost.example/", "country": "France", "continent": "Europe",
          "feeds": [{"section": "world", "url": "https://betapost.example/rss"}]},
         {"name": "Gamma Wire", "homepage": "https://gammawire.example/", "feeds": [
@@ -44,8 +41,7 @@ SAMPLE_NEWSPAPERS = {
              "country": "United Kingdom", "continent": "Europe"}]},
         {"name": "Hidden Search", "homepage": "https://news.google.com/", "listed": False,
          "feeds": [{"section": "showbiz", "url": "https://news.google.com/rss/search?q=film%20festival%20when%3A3d"}]},
-    ],
-}
+]
 
 
 # deliberately different from the shipped settings, so nothing can pass by relying on built-in numbers
@@ -67,12 +63,11 @@ def write_config(directory, sections=None, newspapers=None, settings=None):
     folder = directory / "newspaper_sections"
     folder.mkdir(exist_ok=True)
     data = newspapers if newspapers is not None else SAMPLE_NEWSPAPERS
-    for tier in ("primary", "secondary"):
-        for i, p in enumerate(data.get(tier, [])):
-            body = dict(p, tier=tier)
-            if "name" in body:
-                body["newspaper"] = body.pop("name")
-            (folder / f"{tier}-{i:02d}.json").write_text(json.dumps(body))
+    for i, p in enumerate(data):
+        body = dict(p)
+        if "name" in body:
+            body["newspaper"] = body.pop("name")
+        (folder / f"paper-{i:02d}.json").write_text(json.dumps(body))
     (directory / "settings.json").write_text(json.dumps(settings if settings is not None else SAMPLE_SETTINGS))
     return directory
 

@@ -1,7 +1,7 @@
 """Removes repeated headlines inside each section.
 
 Two stories in the same section whose headlines are at least THRESHOLD similar (character based, difflib) count as the
-same story, whatever newspaper they came from; only one is kept: a primary source beats a secondary one, then the copy
+same story, whatever newspaper they came from; only one is kept: the copy
 with an image, the longer summary and the longer headline wins, and any remaining tie keeps whichever came first.
 
 Comparing every pair would take minutes for thousands of stories, so each section is processed best-copy-first and a
@@ -14,7 +14,7 @@ The skipped pairs could never have reached the threshold, so steps 3 and 4 give 
 
 THE CONTRACT with the rest of the program (everything above can be rewritten without touching anything else):
   apply(items) -> (items, removed_count)
-  in:  a list of story dicts. Only "title", "sections", "primary", "image" and "summary" are read.
+  in:  a list of story dicts. Only "title", "sections", "image" and "summary" are read.
   out: a new list in the same order, holding the surviving stories. A survivor is the same story with its "sections"
        narrowed to where it was kept (a new dict; the input list and its dicts are never changed), every other field
        untouched. Stories are never added or reordered, and the result never holds a story with no sections.
@@ -42,7 +42,7 @@ def normalise(title):
 
 
 def _quality(it):
-    return (bool(it.get("primary")), bool(it.get("image")), len(it.get("summary") or ""), len(it.get("title") or ""))
+    return (bool(it.get("image")), len(it.get("summary") or ""), len(it.get("title") or ""))
 
 
 def _losers(group, threshold=THRESHOLD):

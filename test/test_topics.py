@@ -140,8 +140,8 @@ class StatesModeTest(TestCase):
         for bad in ({"en": "Assam"}, {"en": "", "local": "অসম"}, [], "Assam"):
             with self.assertRaises(config.ConfigError):
                 with tempfile.TemporaryDirectory() as d:
-                    support.write_config(pathlib.Path(d), newspapers={"primary": [], "secondary": [{"name": "P", "homepage": "https://p.example/", "state": bad,
-                                         "feeds": [{"url": "https://p.example/f", "section": "world"}]}]})
+                    support.write_config(pathlib.Path(d), newspapers=[{"name": "P", "homepage": "https://p.example/", "state": bad,
+                                         "feeds": [{"url": "https://p.example/f", "section": "world"}]}])
                     config.load_newspapers(config.load_sections(d), d)
 
 

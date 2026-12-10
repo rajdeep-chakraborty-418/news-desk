@@ -76,7 +76,7 @@ class WindowAndCountTest(EnvTestCase):
 
 class FetchOneTest(EnvTestCase):
     FEED = {"source": "Alpha Times", "category": "world", "url": "https://n.example/feed", "country": "France",
-            "continent": "Europe", "primary": True}
+            "continent": "Europe"}
 
     def fetch(self, items, feed=None, hours=24, count=150):
         fn.WINDOW_HOURS, fn.ARTICLE_COUNT = hours, count
@@ -105,8 +105,8 @@ class FetchOneTest(EnvTestCase):
     def test_story_fields(self):
         out, st = self.fetch([{"title": "Army exercise", "link": "https://n.example/1", "hours_ago": 2, "summary": "&lt;b&gt;s&lt;/b&gt;"}])
         s = out[0]
-        self.assertEqual((s["title"], s["summary"], s["source"], s["primary"], s["category"]),
-                         ("Army exercise", "s", "Alpha Times", True, "world"))
+        self.assertEqual((s["title"], s["summary"], s["source"], s["category"]),
+                         ("Army exercise", "s", "Alpha Times", "world"))
         self.assertEqual(s["sections"], ["world"])
         self.assertEqual((s["country"], s["continent"], s["state"]), ("France", "Europe", None))
         self.assertEqual(s["newspaper"], "Alpha Times")                     # the paper in its newspaper_sections file, for the Newspaper Homepage page
@@ -155,10 +155,8 @@ class TrimTest(EnvTestCase):
         self.assertEqual(sum("nature" in i["sections"] for i in kept), 3)
         self.assertEqual({i["link"] for i in kept if "world" in i["sections"]}, {f"https://news.example/{i}" for i in range(4)})
 
-    def test_primary_papers_get_a_six_hour_boost(self):
-        items = [story(1, ["world"], primary=False, hours=1), story(2, ["world"], primary=True, hours=5)]
-        self.assertEqual([i["link"] for i in fn.trim_sections(items, keep=1)], ["https://news.example/2"])
-        items = [story(1, ["world"], primary=False, hours=1), story(2, ["world"], primary=True, hours=8)]
+    def test_the_newer_story_is_kept_whatever_the_newspaper(self):
+        items = [story(1, ["world"], hours=1), story(2, ["world"], hours=5)]
         self.assertEqual([i["link"] for i in fn.trim_sections(items, keep=1)], ["https://news.example/1"])
 
     def test_a_story_in_two_sections_survives_if_either_keeps_it(self):
@@ -236,7 +234,7 @@ class MainRunTest(EnvTestCase):
             fn.main()
         return json.loads(self.out.read_text())
 
-    def test_the_same_headline_from_two_newspapers_is_kept_once_primary_first(self):
+    def test_the_same_headline_from_two_newspapers_is_kept_once_with_the_picture_copy(self):
         table = {
             "alphatimes.example/rss/world": rss([{"title": "Floods hit the coast badly today - Alpha Times", "link": "https://a.example/f", "hours_ago": 2}]),
             "betapost.example": rss([{"title": "Floods hit the coast badly today", "link": "https://b.example/f", "hours_ago": 1,
@@ -245,7 +243,7 @@ class MainRunTest(EnvTestCase):
         data = self.run_main(table)
         floods = [i for i in data["items"] if "Floods" in i["title"]]
         self.assertEqual(len(floods), 1)
-        self.assertTrue(floods[0]["primary"])                 # Alpha Times is the primary source: it beats the secondary copy with a picture
+        self.assertEqual(floods[0]["image"], "https://img.example/f.jpg")      # the copy with a picture wins
 
     def test_a_failure_in_the_dedupe_step_does_not_stop_the_refresh(self):
         table = {"alphatimes.example/rss/world": rss([{"title": "Cricket final tonight", "link": "https://a.example/2", "hours_ago": 2}])}
@@ -274,9 +272,9 @@ class MainRunTest(EnvTestCase):
         self.assertEqual(set(by_link), {"https://a.example/1", "https://shared.example/1", "https://a.example/2",
                                         "https://g.example/1", "https://f.example/1"})
         self.assertEqual(data["items"][0]["link"], "https://a.example/1")                       # newest first
-        # the same story from a primary and a secondary paper is merged: primary source, image from the other feed
+        # the same story from two papers is merged: the first feed names the source, the image comes from the other feed
         shared_item = by_link["https://shared.example/1"]
-        self.assertEqual((shared_item["primary"], shared_item["source"], shared_item["newspaper"]), (True, "Alpha Times", "Alpha Times"))
+        self.assertEqual((shared_item["source"], shared_item["newspaper"]), ("Alpha Times", "Alpha Times"))
         self.assertEqual(by_link["https://a.example/2"]["source"], "Alpha Times (World)")           # a feed label ...
         self.assertEqual(by_link["https://a.example/2"]["newspaper"], "Alpha Times")                # ... still maps to its newspaper
         self.assertEqual(shared_item["image"], "https://img.example/shared.jpg")
@@ -319,7 +317,7 @@ class MainRunTest(EnvTestCase):
         self.assertEqual(cm.exception.code, 1)
 
     def test_a_configuration_error_stops_the_run_with_a_clear_message(self):
-        bad = json.loads(json.dumps(support.SAMPLE_NEWSPAPERS)); bad["primary"][0]["feeds"][0]["section"] = "nope"
+        bad = json.loads(json.dumps(support.SAMPLE_NEWSPAPERS)); bad[0]["feeds"][0]["section"] = "nope"
         d = support.write_config(self.tmp / "bad", newspapers=bad)
         with mock.patch.dict(os.environ, {"NEWSDESK_CONFIG_DIR": str(d)}), self.assertRaises(SystemExit) as cm, \
                 contextlib.redirect_stdout(io.StringIO()):
@@ -329,8 +327,8 @@ class MainRunTest(EnvTestCase):
         self.assertFalse(self.out.exists())
 
     def test_uses_whatever_config_folder_it_is_pointed_at(self):
-        one = {"primary": [{"name": "Solo", "homepage": "https://solo.example/", "feeds": [
-            {"section": "world", "url": "https://solo.example/feed"}]}], "secondary": []}
+        one = [{"name": "Solo", "homepage": "https://solo.example/", "feeds": [
+            {"section": "world", "url": "https://solo.example/feed"}]}]
         d = support.write_config(self.tmp / "solo", newspapers=one)
         with mock.patch.dict(os.environ, {"NEWSDESK_CONFIG_DIR": str(d)}):
             data = self.run_main({"solo.example": rss([{"title": "Only story", "link": "https://solo.example/1", "hours_ago": 1}])})

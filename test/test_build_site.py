@@ -44,13 +44,13 @@ class BuildSiteTest(TestCase):
 
     def test_follows_the_config_folder(self):
         small = {"sections": [support.SAMPLE_SECTIONS["sections"][2]]}
-        d = write_config(self.tmp / "cfg", sections=small, newspapers={"primary": [], "secondary": support.SAMPLE_NEWSPAPERS["secondary"][:1]})
+        d = write_config(self.tmp / "cfg", sections=small, newspapers=support.SAMPLE_NEWSPAPERS[2:3])
         with mock.patch.dict(os.environ, {"NEWSDESK_CONFIG_DIR": str(d)}):
             n_sections, n_papers, _ = build_site.build(self.tmp / "site")
         self.assertEqual((n_sections, n_papers), (1, 1))
 
     def test_bad_configuration_raises_before_writing_anything(self):
-        bad = json.loads(json.dumps(support.SAMPLE_NEWSPAPERS)); bad["primary"][0]["homepage"] = "nope"
+        bad = json.loads(json.dumps(support.SAMPLE_NEWSPAPERS)); bad[0]["homepage"] = "nope"
         d = write_config(self.tmp / "cfg", newspapers=bad)
         with mock.patch.dict(os.environ, {"NEWSDESK_CONFIG_DIR": str(d)}), self.assertRaises(config.ConfigError):
             build_site.build(self.tmp / "site")

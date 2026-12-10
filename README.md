@@ -26,7 +26,7 @@ site/                   generated, not committed
 ```
 
 ## Configuring
-- **Newspapers** (`newspaper_sections/<newspaper>.json`, one file each; the only list of newspapers): `newspaper`, `tier` (`primary`/`secondary`), `homepage`, optional `country`/`continent`, `feeds` (each `section`, `url`, optional `label`/`state`) and the section map below.
+- **Newspapers** (`newspaper_sections/<newspaper>.json`, one file each; the only list of newspapers): `newspaper`, `homepage`, optional `country`/`continent`, `feeds` (each `section`, `url`, optional `label`/`state`) and the section map below.
 - **Sections** (`sections.json`): the order here is the tab order. Each has `key`, `label` and `color` (light and dark).
   There are no keyword or place rules: a story's section comes from its feed plus the newspaper's section map, and its
   country and continent are always its newspaper's (`country` / `continent` in its file; "Other" if it has none).
@@ -66,7 +66,7 @@ python3 -m unittest discover -s test     # or: python3 -m pytest test
 Tests need PyYAML for the workflow checks; the browser tests need Playwright and Chrome and skip themselves without.
 
 ## The page
-- Tabs (sections), continent chips, one Newspapers tree (tick a country for all its newspapers, or expand it to pick newspapers), search, and Primary / Secondary source-type checkboxes
+- Tabs (sections), continent chips, one Newspapers tree (tick a country for all its newspapers, or expand it to pick newspapers), and search
   that apply on top of the other filters. Reset clears every selection.
 - **Newspaper Homepage** (link beside the headline; the arrow opens it in a new tab) is a separate page at
   `newspaper-list/`: filter by continent, then country, search by country or newspaper, pick one newspaper, and a
@@ -109,7 +109,7 @@ A story is looked up by its feed tags (a tag such as `Sports,Cricket` counts as 
 
 ## Repeated headlines
 
-On every refresh, `src/dedupe.py` removes repeated headlines inside each section, across all newspapers: headlines at least 90% similar (character based, after lower-casing and dropping punctuation and a trailing " - Newspaper") count as the same story and only one is kept. A primary source beats a secondary one; then the copy with an image, the longer summary and the longer headline wins. A story dropped in one section but kept in another stays only in the one where it was kept. This runs before the per-section story cap, so the cap fills with distinct stories.
+On every refresh, `src/dedupe.py` removes repeated headlines inside each section, across all newspapers: headlines at least 90% similar (character based, after lower-casing and dropping punctuation and a trailing " - Newspaper") count as the same story and only one is kept. The copy with an image, the longer summary and the longer headline wins. A story dropped in one section but kept in another stays only in the one where it was kept. This runs before the per-section story cap, so the cap fills with distinct stories.
 
 The de-duplication is a self-contained step: `fetch_news.py` calls only `dedupe.apply(items) -> (items, removed)`, which never changes its input, never adds or reorders stories and touches only each story's `sections`. The method inside `src/dedupe.py` (threshold, similarity, speed-ups) can be changed or replaced without touching the fetcher, the page or `news.json`'s format, and `test/test_dedupe.py` checks that contract. If the step ever raises an error, the refresh carries on without it.
 

@@ -225,8 +225,7 @@ def og_image(page_html, page_url):
 def enrich_images(items):
     """For stories whose feed gave no image, read the article page's og:image (time-boxed, polite)."""
     todo = [i for i in items if not i["image"] and "news.google.com" not in i["link"]]
-    todo.sort(key=lambda i: i["published"], reverse=True)      # newest first ...
-    todo.sort(key=lambda i: not i["primary"])                    # ... but primary papers before the rest (stable)
+    todo.sort(key=lambda i: i["published"], reverse=True)      # newest first
     todo = todo[:int(OG_MAX_ITEMS * max(1.0, ARTICLE_COUNT / DEFAULT_COUNT))]
     deadline = time.monotonic() + OG_BUDGET_SECONDS
     stats = {}                                   # host -> [ok, fail]
@@ -255,10 +254,9 @@ def enrich_images(items):
 
 
 def trim_sections(items, keep=None):
-    """Keep the newest (primary-boosted) `keep` stories of each section so news.json stays a sane size."""
+    """Keep the newest `keep` stories of each section so news.json stays a sane size."""
     keep = keep or DEFAULT_COUNT
-    boost = timedelta(hours=6)
-    score = lambda i: datetime.fromisoformat(i["published"]) + (boost if i["primary"] else timedelta())
+    score = lambda i: datetime.fromisoformat(i["published"])
     by_sec, keepers = {}, set()
     for it in items:
         for sec in it["sections"]:
@@ -334,7 +332,7 @@ def place(feed):
 
 
 def fetch_one(feed):
-    status = {"source": feed["source"], "category": feed["category"], "primary": feed.get("primary", False),
+    status = {"source": feed["source"], "category": feed["category"],
               "url": feed["url"], "ok": False, "count": 0}
     try:
         req = Request(window_url(feed["url"], WINDOW_HOURS), headers={"User-Agent": USER_AGENT,
@@ -360,7 +358,6 @@ def fetch_one(feed):
             "published": (it["date"] or datetime.now(timezone.utc)).isoformat(),
             "source": feed["source"],
             "newspaper": feed.get("newspaper") or feed["source"],      # the paper in its newspaper_sections file (source may be a section label)
-            "primary": bool(feed.get("primary")),
             "category": feed["category"],
             "sections": classify(feed, it["title"], it["summary"], it["link"], it.get("tags")),
             "continent": continent,
@@ -421,12 +418,10 @@ def main():
             prev = by_link.get(it["link"])
             if prev is None:
                 by_link[it["link"]] = it
-            else:  # same story from two feeds: merge sections, prefer primary source and an image
+            else:  # same story from two feeds: merge sections and keep an image
                 prev["sections"] = sorted(set(prev["sections"]) | set(it["sections"]))
                 prev["_tags"] = list(dict.fromkeys(prev.get("_tags", []) + it.get("_tags", [])))
                 prev["_folders"] = list(dict.fromkeys(prev.get("_folders", []) + it.get("_folders", [])))
-                if it["primary"] and not prev["primary"]:
-                    prev["primary"], prev["source"], prev["newspaper"] = True, it["source"], it["newspaper"]
                 if not prev["image"] and it["image"]:
                     prev["image"] = it["image"]
     items = sorted(by_link.values(), key=lambda x: x["published"], reverse=True)
@@ -466,8 +461,7 @@ def main():
     print(f"{len(items)} items ({with_img} with images) from {ok}/{len(statuses)} feeds -> {OUT_FILE}")
     for s in statuses:
         if not s["ok"]:
-            tag = "PRIMARY" if s["primary"] else "secondary"
-            print(f"  FAILED [{tag}] {s['source']} ({s['category']}) {s['url'][:90]}: {s.get('error')}", file=sys.stderr)
+            print(f"  FAILED {s['source']} ({s['category']}) {s['url'][:90]}: {s.get('error')}", file=sys.stderr)
     for s_ in statuses:
         if s_["ok"] and "news.google.com" in s_["url"]:
             print(f"  GNEWS {s_['source']} ({s_['category']}): {s_['count']} items")

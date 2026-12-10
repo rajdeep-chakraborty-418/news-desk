@@ -9,8 +9,8 @@ import support  # noqa: F401  (puts src on the path)
 import dedupe
 
 
-def st(title, sections=("world",), primary=False, image="", summary="", name="Paper"):
-    return {"title": title, "sections": list(sections), "primary": primary, "image": image, "summary": summary, "newspaper": name}
+def st(title, sections=("world",), image="", summary="", name="Paper"):
+    return {"title": title, "sections": list(sections), "image": image, "summary": summary, "newspaper": name}
 
 
 def titles(items):
@@ -32,11 +32,11 @@ class NormaliseTest(unittest.TestCase):
 class ContractTest(unittest.TestCase):
     """What the rest of the program may rely on (see the top of src/dedupe.py)."""
     def items(self):
-        return [{"title": "Floods hit the coast badly today", "sections": ["world", "india"], "primary": False, "image": "", "summary": "",
+        return [{"title": "Floods hit the coast badly today", "sections": ["world", "india"], "image": "", "summary": "",
                  "link": "https://a/1", "published": "2026-01-01T00:00:00+00:00", "newspaper": "A", "extra": {"k": 1}},
-                {"title": "Floods hit the coast badly today", "sections": ["world"], "primary": True, "image": "", "summary": "",
+                {"title": "Floods hit the coast badly today", "sections": ["world"], "image": "https://i/b.jpg", "summary": "",
                  "link": "https://b/1", "published": "2026-01-01T01:00:00+00:00", "newspaper": "B", "extra": {"k": 2}},
-                {"title": "Stocks close higher on strong earnings", "sections": ["business"], "primary": False, "image": "", "summary": "",
+                {"title": "Stocks close higher on strong earnings", "sections": ["business"], "image": "", "summary": "",
                  "link": "https://c/1", "published": "2026-01-01T02:00:00+00:00", "newspaper": "C", "extra": {"k": 3}}]
 
     def test_the_input_is_never_changed(self):
@@ -52,7 +52,7 @@ class ContractTest(unittest.TestCase):
         self.assertEqual([i["link"] for i in out], ["https://a/1", "https://b/1", "https://c/1"])
         for a, b in zip(items, out):
             self.assertEqual({k: v for k, v in a.items() if k != "sections"}, {k: v for k, v in b.items() if k != "sections"})
-        self.assertEqual(out[0]["sections"], ["india"])             # lost "world" to the primary copy, kept "india"
+        self.assertEqual(out[0]["sections"], ["india"])             # lost "world" to the copy with a picture, kept "india"
 
     def test_nothing_is_added_and_no_story_is_left_without_sections(self):
         out, n = dedupe.apply(self.items())
@@ -78,21 +78,16 @@ class DedupeTest(unittest.TestCase):
         self.assertEqual(len(dedupe.apply([st(a), st(near)])[0]), 1)
         self.assertEqual(len(dedupe.apply([st(a), st(far)])[0]), 2)
 
-    def test_primary_beats_secondary(self):
-        out, _ = dedupe.apply([st("Floods hit the coast badly today", name="Second"),
-                                st("Floods hit the coast badly today", primary=True, name="First")])
+    def test_a_tie_keeps_whichever_came_first(self):
+        out, _ = dedupe.apply([st("Floods hit the coast badly today", name="First"),
+                                st("Floods hit the coast badly today", name="Second")])
         self.assertEqual([i["newspaper"] for i in out], ["First"])
 
-    def test_richer_copy_wins_inside_the_same_tier(self):
+    def test_richer_copy_wins_whatever_the_newspaper(self):
         plain = st("Floods hit the coast badly today", name="Plain")
         rich = st("Floods hit the coast badly today", image="https://x/i.jpg", summary="Long summary here", name="Rich")
         self.assertEqual([i["newspaper"] for i in dedupe.apply([plain, rich])[0]], ["Rich"])
         self.assertEqual([i["newspaper"] for i in dedupe.apply([rich, plain])[0]], ["Rich"])
-
-    def test_primary_wins_even_against_a_richer_secondary(self):
-        rich = st("Floods hit the coast badly today", image="https://x/i.jpg", summary="Long summary", name="Rich")
-        prim = st("Floods hit the coast badly today", primary=True, name="Prim")
-        self.assertEqual([i["newspaper"] for i in dedupe.apply([rich, prim])[0]], ["Prim"])
 
     def test_only_headlines_of_the_same_section_are_compared(self):
         a = st("Floods hit the coast badly today", sections=("world",))
@@ -100,7 +95,7 @@ class DedupeTest(unittest.TestCase):
         self.assertEqual(len(dedupe.apply([a, b])[0]), 2)
 
     def test_a_story_that_loses_in_one_section_stays_in_the_other(self):
-        best = st("Floods hit the coast badly today", sections=("world",), primary=True)
+        best = st("Floods hit the coast badly today", sections=("world",), image="https://x/i.jpg")
         both = st("Floods hit the coast badly today", sections=("world", "india"))
         out, n = dedupe.apply([best, both])
         self.assertEqual(n, 0)
@@ -120,7 +115,7 @@ class DedupeTest(unittest.TestCase):
         heads = list(base)
         for _ in range(150):
             w = rnd.choice(base).split(); w[rnd.randrange(len(w))] = rnd.choice(words); heads.append(" ".join(w))
-        items = [st(h, primary=(n % 3 == 0)) for n, h in enumerate(heads)]
+        items = [st(h, image="https://x/i.jpg" if n % 3 == 0 else "") for n, h in enumerate(heads)]
         kept = []                                                          # brute force: best first, compare with all kept
         for i in sorted(items, key=dedupe._quality, reverse=True):
             h = dedupe.normalise(i["title"])

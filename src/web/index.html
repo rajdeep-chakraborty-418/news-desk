@@ -47,8 +47,6 @@
   button, select { font: inherit; font-size: 14px; cursor: pointer; border: 1px solid var(--line); background: var(--card); color: var(--ink); padding: 7px 14px; border-radius: 999px; }
   select { padding-right: 10px; max-width: 220px; }
   button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-  .kindbox { display: inline-flex; align-items: center; gap: 14px; margin: 0; padding: 4px 12px 6px; border: 1px solid var(--line); border-radius: 10px; }
-  .kindbox legend { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); padding: 0 4px; }
   .toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--muted); cursor: pointer; }
   input[type=search] { font: 14px system-ui, sans-serif; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink); min-width: 190px; margin-left: auto; }
   .layout { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 20px; margin-top: 18px; align-items: start; }
@@ -140,11 +138,6 @@
     <div class="row" id="filters">
       <div class="chips" id="chips" role="group" aria-label="Continent"></div>
       <div class="chips" id="tchips" role="group" aria-label="Topic"></div>
-      <fieldset class="kindbox" id="kind">
-        <legend>Source type</legend>
-        <label class="toggle"><input type="checkbox" id="fPrimary"> Primary</label>
-        <label class="toggle"><input type="checkbox" id="fSecondary"> Secondary</label>
-      </fieldset>
       <input type="search" id="q" placeholder="Search headlines…" aria-label="Search headlines">
     </div>
   </div>
@@ -196,10 +189,9 @@
 let SECTION_CFG = {};   // key -> {continent: show the continent buttons?}, from sections.json
 let SECTIONS = [];   // [key, label] pairs, filled from sections.json (external_config/sections.json) before the page is built
 const CONTINENTS = ["All", "Asia", "Europe", "Africa", "North America", "South America", "Oceania"];
-const PRIMARY_BOOST_MS = 6 * 3600 * 1000;   // primary-source stories rank as if 6 hours newer
 const FIRST = 50;                            // the range starts as articles 1-50 and goes back to that whenever a filter changes
 let MAX = 200;                               // the most stories kept per section (news.json "max_articles"; 200 for older data)
-const state = { lm: "", generated: "", section: "", continent: "All", topic: "", english: false, topics: {}, papers: new Set(), open: new Set(), kinds: new Set(), q: "", cq: "", items: [], from: 1, to: FIRST };
+const state = { lm: "", generated: "", section: "", continent: "All", topic: "", english: false, topics: {}, papers: new Set(), open: new Set(), q: "", cq: "", items: [], from: 1, to: FIRST };
 const resetRange = () => { state.from = 1; state.to = FIRST; };
 const PARAMS = new URLSearchParams(location.search);
 let HOME = true;                              // Home (no ?section=) or a section page; decided once sections.json is loaded
@@ -246,7 +238,7 @@ function ago(iso) {
   const h = Math.round(m / 60);
   return h < 24 ? h + " h ago" : Math.round(h / 24) + " d ago";
 }
-const score = (i) => new Date(i.published).getTime() + (i.primary ? PRIMARY_BOOST_MS : 0);
+const score = (i) => new Date(i.published).getTime();
 
 // Which buttons a section page shows: topic buttons (sections with a topics file in external_config/topics/), else continent
 // buttons, else none (sections whose "continent_filter" is false in sections.json, e.g. Bengali, Regional and Indian News)
@@ -264,12 +256,11 @@ function paintEnglish() {
 }
 const topicOk = (i) => !state.topic || (i.topics || []).includes(state.topic);
 
-// stories in this section, honouring primary-only and search (but not continent/country, which the sidebar counts)
+// stories in this section, honouring search (but not continent/country, which the sidebar counts)
 function bySection() {
   const q = state.q.trim().toLowerCase();
   return state.items.filter(i =>
     i.sections.includes(state.section) &&
-    (!state.kinds.size || state.kinds.has(i.primary ? "primary" : "secondary")) &&
     (!q || ((state.english && i.title_en ? i.title_en + " " : "") + i.title + " " + i.source + " " + i.country + " " + (i.state || "")).toLowerCase().includes(q)));
 }
 
@@ -307,8 +298,6 @@ function saveState() {
   if (state.topic) o.topic = state.topic;
   if (state.english) o.en = "1";
   if (state.q) o.q = state.q;
-  if (state.kinds.has("primary")) o.pri = "1";
-  if (state.kinds.has("secondary")) o.sec = "1";
   if (state.from !== 1 || state.to !== FIRST) { o.from = String(state.from); o.to = String(state.to); }
   if (state.papers.size) o.papers = JSON.stringify([...state.papers]);
   try { history.replaceState(null, "", "?" + new URLSearchParams({ section: state.section, ...o })); } catch (e) {}
@@ -323,9 +312,6 @@ function restoreState(params) {
   state.topic = typeof o.topic === "string" ? o.topic : "";
   state.q = typeof o.q === "string" ? o.q : "";
   state.english = o.en === "1";
-  state.kinds.clear();
-  if (o.pri === "1") state.kinds.add("primary");
-  if (o.sec === "1") state.kinds.add("secondary");
   const f = parseInt(o.from, 10), t = parseInt(o.to, 10);
   if (f > 0 && t >= f) { state.from = f; state.to = t; }
   try { const a = JSON.parse(o.papers || "[]"); if (Array.isArray(a)) a.filter(x => typeof x === "string" && x.includes("\u0001")).forEach(x => { state.papers.add(x); state.open.add(x.split("\u0001")[0]); }); } catch (e) {}
@@ -341,7 +327,6 @@ function paintView() {
 // put the controls in step with state (after a restore or a reset)
 function syncControls() {
   $("q").value = state.q;
-  $("fPrimary").checked = state.kinds.has("primary"); $("fSecondary").checked = state.kinds.has("secondary");
   $("chips").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x.dataset.v === state.continent));
   $("tchips").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x.dataset.v === state.topic));
 }
@@ -522,7 +507,6 @@ function makeTile(i, n) {
   const f = document.createElement("div"); f.className = "foot";
   const s = document.createElement("span"); s.className = "src"; s.textContent = i.source;
   const r = document.createElement("span");
-  if (i.primary) { const pm = document.createElement("span"); pm.className = "pri"; pm.textContent = "● Primary  "; r.append(pm); }
   r.append("Read ↗");
   f.append(s, r); body.append(f);
   a.append(thumb, body);
@@ -698,22 +682,14 @@ function buildChips() {
 
 function build() {
   buildChips();
-  // Primary / Secondary checkboxes, applied on top of the section, continent, country and search filters:
-  // none or both ticked = both kinds of source; only one ticked = only that kind
-  for (const [id, kind] of [["fPrimary", "primary"], ["fSecondary", "secondary"]]) {
-    $(id).onchange = (e) => {
-      e.target.checked ? state.kinds.add(kind) : state.kinds.delete(kind);
-      resetRange(); render();
-    };
-  }
   $("en").onclick = () => { state.english = !state.english; resetRange(); render(); };
   $("q").addEventListener("input", (e) => { state.q = e.target.value; resetRange(); render(); });
   $("cq").addEventListener("input", (e) => { state.cq = e.target.value; render(); });
   $("clear").onclick = () => { state.papers.clear(); state.open.clear(); state.cq = ""; $("cq").value = ""; resetRange(); render(); };
-  // Reset: this tab's section back to its starting view - all continents and countries, both source types, no searches,
+  // Reset: this tab's section back to its starting view - all continents and countries, no searches,
   // no newspaper chosen. The refresh options live on Home.
   $("reset").onclick = () => {
-    state.continent = "All"; state.topic = ""; state.papers.clear(); state.open.clear(); state.kinds.clear();
+    state.continent = "All"; state.topic = ""; state.papers.clear(); state.open.clear();
     state.q = ""; state.cq = ""; resetRange();
     $("cq").value = ""; syncControls();
     render(); window.scrollTo({ top: 0 });

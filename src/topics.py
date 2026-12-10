@@ -102,7 +102,7 @@ def load_topics(sections, directory=None):
 def newspaper_states(sections, directory=None):
     """{newspaper name: ["Maharashtra (महाराष्ट्र)", ...]} from the 'state' of each newspaper file."""
     books = config.load_newspapers(sections, directory)
-    return {p["name"]: [f'{x["en"]} ({x["local"]})' for x in p["states"]] for node in books.values() for p in node if p.get("states")}
+    return {p["name"]: [f'{x["en"]} ({x["local"]})' for x in p["states"]] for p in books if p.get("states")}
 
 
 # ---------------------------------------------------------------- headlines mode

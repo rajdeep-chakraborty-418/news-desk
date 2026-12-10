@@ -1,7 +1,7 @@
 """Loads and validates the two configuration files that live outside the code, in external_config/:
 
   newspaper_sections/<newspaper>.json   one file per newspaper (the only list of newspapers)
-      {"newspaper", "tier": "primary"|"secondary", "homepage", "country"?, "continent"?, "listed"?, "feeds": [feed, ...],
+      {"newspaper", "homepage", "country"?, "continent"?, "listed"?, "feeds": [feed, ...],
        "section_map": {"<our section>": ["<its own section>", ...]}, "other": [...]}
       feed      = {"section", "url", "label"?, "state"?, "country"?, "continent"?}
   sections.json    {"sections": [section, ...]}   (the order here is the order of the tabs on the page)
@@ -106,14 +106,14 @@ def load_sections(directory=None):
 
 
 def load_newspapers(sections, directory=None):
-    """The validated newspapers as {'primary': [...], 'secondary': [...]}, read from external_config/newspaper_sections/*.json
-    (one file per newspaper: name, tier, homepage, feeds and its section map). Nothing else lists newspapers."""
+    """The validated newspapers as a list, read from external_config/newspaper_sections/*.json
+    (one file per newspaper: name, homepage, feeds and its section map). Nothing else lists newspapers."""
     folder = Path(directory or config_dir()) / "newspaper_sections"
     files = sorted(folder.glob("*.json")) if folder.is_dir() else []
     if not files:
         raise ConfigError(f"{folder} has no newspaper files; add one JSON file per newspaper")
     keys = {s["key"] for s in sections}
-    data = {"primary": [], "secondary": []}
+    data = []
     for path in files:
         try:
             p = json.loads(path.read_text(encoding="utf-8"))
@@ -125,9 +125,6 @@ def load_newspapers(sections, directory=None):
         if not isinstance(p.get("newspaper"), str) or not p["newspaper"].strip():
             raise ConfigError(f"{where}: 'name' is required (key \"newspaper\")")
         where = f"newspaper_sections/{path.name} '{p['newspaper']}'"
-        tier = p.get("tier", "primary")
-        if tier not in ("primary", "secondary"):
-            raise ConfigError(f"{where}: 'tier' must be \"primary\" or \"secondary\"")
         if not _is_url(p.get("homepage")):
             raise ConfigError(f"{where}: 'homepage' must be a web address starting with http:// or https://")
         if p.get("continent") is not None and p["continent"] not in CONTINENTS:
@@ -149,7 +146,7 @@ def load_newspapers(sections, directory=None):
             if not st or not all(isinstance(x, dict) and all(isinstance(x.get(k), str) and x[k].strip() for k in ("en", "local")) for x in st):
                 raise ConfigError(f'{where}: \'state\' must be {{"en": "<English name>", "local": "<name in the local language>"}} (or a list of them)')
             entry["states"] = [{"en": x["en"].strip(), "local": x["local"].strip()} for x in st]
-        data[tier].append(dict(entry, name=p["newspaper"]))
+        data.append(dict(entry, name=p["newspaper"]))
     return data
 
 
@@ -200,18 +197,17 @@ def load_section_maps(sections, directory=None):
 
 
 def load_feeds(sections, newspapers):
-    """One flat entry per feed, as the fetcher uses them (primary/secondary comes from the node the newspaper is in)."""
+    """One flat entry per feed, as the fetcher uses them."""
     feeds = []
-    for node in ("primary", "secondary"):
-        for p in newspapers[node]:
-            for f in p["feeds"]:
-                feed = {"source": f.get("label") or p["name"], "newspaper": p["name"], "section": f["section"],
-                        "category": f["section"],           # kept under the old name too
-                        "country": f.get("country", p.get("country")), "continent": f.get("continent", p.get("continent")),
-                        "url": f["url"], "primary": node == "primary"}
-                if f.get("state"):
-                    feed["state"] = f["state"]
-                feeds.append(feed)
+    for p in newspapers:
+        for f in p["feeds"]:
+            feed = {"source": f.get("label") or p["name"], "newspaper": p["name"], "section": f["section"],
+                    "category": f["section"],           # kept under the old name too
+                    "country": f.get("country", p.get("country")), "continent": f.get("continent", p.get("continent")),
+                    "url": f["url"]}
+            if f.get("state"):
+                feed["state"] = f["state"]
+            feeds.append(feed)
     return feeds
 
 
@@ -241,18 +237,17 @@ def public_sections(sections):
 
 
 def public_newspapers(newspapers):
-    """The list behind the Newspaper Homepage page (a homepage listed more than once appears once, as the first/primary entry;
+    """The list behind the Newspaper Homepage page (a homepage listed more than once appears once, as the first entry;
     "names" holds every newspaper name that shares it, so stories can be matched to it)."""
     by_url, out = {}, []
-    for node in ("primary", "secondary"):
-        for p in newspapers[node]:
-            if p.get("listed", True) is False:
-                continue
-            if p["homepage"] in by_url:                       # same homepage listed again: remember the name for story matching
-                by_url[p["homepage"]]["names"].append(p["name"])
-                continue
-            entry = {"name": p["name"], "names": [p["name"]], "url": p["homepage"], "country": p.get("country") or "International",
-                     "continent": p.get("continent") or "Other", "primary": node == "primary"}
-            by_url[p["homepage"]] = entry
-            out.append(entry)
+    for p in newspapers:
+        if p.get("listed", True) is False:
+            continue
+        if p["homepage"] in by_url:                       # same homepage listed again: remember the name for story matching
+            by_url[p["homepage"]]["names"].append(p["name"])
+            continue
+        entry = {"name": p["name"], "names": [p["name"]], "url": p["homepage"], "country": p.get("country") or "International",
+                 "continent": p.get("continent") or "Other"}
+        by_url[p["homepage"]] = entry
+        out.append(entry)
     return sorted(out, key=lambda p: re.sub(r"^the\s+", "", p["name"].lower()))
