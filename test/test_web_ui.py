@@ -434,7 +434,7 @@ class WebUITest(BrowserBase):
         self.open_home()
         colours = self.page.evaluate("[document.querySelector('h1'), document.querySelector('h1 span')].map(e => getComputedStyle(e).color)")
         self.assertEqual(colours, ["rgb(0, 0, 0)", "rgb(0, 0, 0)"])
-        self.assertEqual(self.page.inner_text("h1").replace("\n", " "), "SoJo News Desk")
+        self.assertEqual(self.page.inner_text("h1").replace("\n", " "), "Soso Jojo News Desk")
 
     def test_newspaper_homepage_link_and_page_title_are_entirely_black(self):
         self.open_home()
@@ -720,7 +720,7 @@ class HomeAndTabsTest(BrowserBase):
             self.assertFalse(self.page.is_visible(sel), sel)
         for sel in ("#lastrefresh", ".pickpanel"):
             self.assertTrue(self.page.is_visible(sel), sel)
-        self.assertEqual(self.page.title(), "SoJo News Desk")
+        self.assertEqual(self.page.title(), "Soso Jojo News Desk")
         self.assertEqual(self.page.locator("#tabs, .tabs").count(), 0)                 # no row of section buttons
 
     def test_home_panels_come_in_three_sizes_by_tier(self):
@@ -849,8 +849,8 @@ class HomeAndTabsTest(BrowserBase):
         self.assertIn("section=world", tab.url)
         self.assertEqual(self.page.url, self.url)
         self.assertEqual(self.page.locator("#feat .pickpanel").count(), 5)
-        self.assertEqual(tab.title(), "SoJo News Desk – World Desk")
-        self.assertEqual(tab.inner_text("h1"), "SoJo News Desk – World Desk")
+        self.assertEqual(tab.title(), "Soso Jojo News Desk – World Desk")
+        self.assertEqual(tab.inner_text("h1"), "Soso Jojo News Desk – World Desk")
         self.assertEqual(tab.get_attribute("#homelink", "href"), "/index.html")
         for sel in ("#lastrefresh", "#nextrefresh"):
             self.assertFalse(tab.is_visible(sel), sel)
@@ -925,7 +925,7 @@ class HomeAndTabsTest(BrowserBase):
         self.section_page(self.page, "sports")
         self.page.click("#homelink")
         self.page.wait_for_function("document.querySelectorAll('#feat > *').length > 0")
-        self.assertEqual(self.page.title(), "SoJo News Desk")
+        self.assertEqual(self.page.title(), "Soso Jojo News Desk")
 
     def test_the_panel_is_called_newspapers(self):
         self.section_page(self.page, "world")
@@ -953,7 +953,7 @@ class NewspaperPageTest(BrowserBase):
 
     def test_layout_and_initial_state(self):
         self.open()
-        self.assertEqual(self.page.title(), "Newspaper Homepage — SoJo News Desk")
+        self.assertEqual(self.page.title(), "Newspaper Homepage — Soso Jojo News Desk")
         self.assertEqual(self.page.locator("#continents button").all_inner_texts(), ["All (4)", "Asia (2)", "Europe (1)", "Other (1)"])
         self.assertEqual(self.countries(), ["All countries", "Bangladesh", "France", "India", "International"])
         self.assertEqual(self.names(), ["Alpha Times", "Beta Post", "Gamma Wire", "Gazette Home"])
@@ -964,7 +964,7 @@ class NewspaperPageTest(BrowserBase):
         self.open()
         self.page.click("a.back")
         self.page.wait_for_url("**/")
-        self.assertEqual(self.page.locator("h1").first.inner_text().replace("\n", " "), "SoJo News Desk")
+        self.assertEqual(self.page.locator("h1").first.inner_text().replace("\n", " "), "Soso Jojo News Desk")
 
     def test_continent_then_country_filters(self):
         self.open()
