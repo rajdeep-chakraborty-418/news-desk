@@ -1,8 +1,8 @@
 /* The picture shown after the title on every page, with an Expand option for the full-size (HD) version. */
 .pagepic { display: inline-block; position: relative; padding: 0; border: 2px solid var(--line, #ddd); border-radius: 14px; overflow: hidden;
   background: var(--card, #fff); cursor: zoom-in; line-height: 0; vertical-align: middle; margin: 0 0 0 14px; }
-.pagepic img { height: 46px; width: auto; display: block; }
-.pagepic .pgx { position: absolute; right: 3px; bottom: 3px; font: 700 11px/1 system-ui, sans-serif; padding: 3px 5px; border-radius: 6px;
+.pagepic img { height: 52px; width: auto; display: block; }
+.pagepic .pgx { position: absolute; right: 3px; bottom: 3px; font: 700 12px/1 system-ui, sans-serif; padding: 2px 4px; white-space: nowrap; border-radius: 6px;
   background: rgba(0,0,0,.6); color: #fff; }
 .pagepic:hover { border-color: var(--accent, #b3261e); }
 .pagepic:focus-visible { outline: 3px solid var(--accent, #b3261e); outline-offset: 2px; }

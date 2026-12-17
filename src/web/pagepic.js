@@ -8,7 +8,7 @@
   var base = (document.currentScript && document.currentScript.src || "").replace(/[^\/]*$/, "") + "page_picture/";
   var btn = document.createElement("button");
   btn.type = "button"; btn.className = "pagepic"; btn.title = "Expand the picture"; btn.setAttribute("aria-label", "Expand the picture");
-  btn.innerHTML = '<img alt="" src="' + base + 'picture.jpg"><span class="pgx">⤢ Expand</span>';
+  btn.innerHTML = '<img alt="" src="' + base + 'picture.jpg"><span class="pgx">⤢</span>';
   h1.after(btn);
   var box = null;
   function close() { if (box) { box.remove(); box = null; document.removeEventListener("keydown", onKey); btn.focus(); } }
