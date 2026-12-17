@@ -71,8 +71,7 @@
 </style>
   <script>if (new URLSearchParams(location.search).has("embed")) document.documentElement.classList.add("embed");</script>
   <style>html.embed .back, html.embed header h1 { display: none; } html.embed header { display: none; } html.embed .wrap { padding-top: 0; }</style>
-<link rel="stylesheet" href="../pagebg.css">
-<script>if (self !== top) document.documentElement.classList.add("framed");</script>
+<link rel="stylesheet" href="../pagepic.css">
 </head>
 <body>
 <div class="wrap">
@@ -265,5 +264,6 @@ if (new URLSearchParams(location.search).has("embed") && parent !== window) {
   new ResizeObserver(tell).observe(document.body); addEventListener("load", tell); tell();
 }
 </script>
+<script src="../pagepic.js"></script>
 </body>
 </html>

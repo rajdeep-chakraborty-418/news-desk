@@ -11,6 +11,3 @@ h2 { font-size: 21px; margin: 30px 0 6px; }
 mark.todo { background: #fff3a8; color: #5b4500; padding: 0 3px; border-radius: 3px; }
 ul { padding-left: 22px; } li { margin: 4px 0; }
 nav.legalnav { margin-top: 40px; padding-top: 14px; border-top: 1px solid var(--line); font: 14px system-ui, sans-serif; color: var(--muted); }
-
-/* the text sits on a soft card so the page background picture never makes it hard to read */
-.wrap { background: color-mix(in srgb, var(--bg) 88%, transparent); border-radius: 14px; margin-top: 16px; margin-bottom: 16px; }

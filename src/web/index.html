@@ -109,7 +109,7 @@
   <link rel="stylesheet" href="slideshow.css">
   <link rel="stylesheet" href="layout.css">
   <link rel="stylesheet" href="backdrop.css">
-  <link rel="stylesheet" href="pagebg.css">
+  <link rel="stylesheet" href="pagepic.css">
 </head>
 <body>
 <div class="wrap">
@@ -779,5 +779,6 @@ Promise.all([loadSections(), loadSettings()]).then(() => {
 setInterval(load, 10 * 60 * 1000);   // re-check for new data every 10 minutes
 setInterval(() => { if (state.items.length) render(); }, 5 * 60 * 1000);   // keep "x min ago" fresh
 </script>
+<script src="pagepic.js"></script>
 </body>
 </html>

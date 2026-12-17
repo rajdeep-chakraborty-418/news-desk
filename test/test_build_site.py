@@ -14,7 +14,7 @@ class BuildSiteTest(TestCase):
     def test_writes_the_pages_and_the_three_data_files(self):
         n_sections, n_papers, out = build_site.build(self.tmp / "site")
         self.assertEqual((n_sections, n_papers), (7, 4))
-        self.assertEqual(sorted(p.name for p in out.iterdir()), ["backdrop.css", "backdrop.js", "backgrounds.json", "cards.css", "index.html", "layout.css", "layout.js", "legal", "newspaper-list", "pagebg.css", "papers.json", "refreshinfo.js", "sections.json", "settings.json", "slideshow.css", "slideshow.js"])
+        self.assertEqual(sorted(p.name for p in out.iterdir()), ["backdrop.css", "backdrop.js", "backgrounds.json", "cards.css", "index.html", "layout.css", "layout.js", "legal", "newspaper-list", "pagepic.css", "pagepic.js", "papers.json", "refreshinfo.js", "sections.json", "settings.json", "slideshow.css", "slideshow.js"])
         self.assertEqual((out / "index.html").read_bytes(), (support.SRC / "web" / "index.html").read_bytes())
         for name in ("cards.css", "layout.css", "layout.js"):                                                   # the layout module ships with the page
             self.assertEqual((out / name).read_bytes(), (support.SRC / "web" / name).read_bytes())
@@ -73,7 +73,7 @@ class BuildSiteTest(TestCase):
 
     def test_rebuilding_overwrites_cleanly(self):
         build_site.build(self.tmp / "site"); build_site.build(self.tmp / "site")
-        self.assertEqual(len(list((self.tmp / "site").iterdir())), 16)
+        self.assertEqual(len(list((self.tmp / "site").iterdir())), 17)
 
     def test_the_page_itself_has_no_built_in_sections_or_refresh_choices(self):
         page = (support.SRC / "web" / "index.html").read_text()
@@ -87,14 +87,17 @@ class BuildSiteTest(TestCase):
             self.assertIn(fetch, sub)
 
 
-class PageBackgroundTest(TestCase):
-    def test_every_page_links_the_background_and_the_picture_is_published(self):
+class PagePictureTest(TestCase):
+    def test_every_page_loads_the_picture_module_and_the_pictures_are_published(self):
         d = write_config(self.tmp / "cfg")
-        (d / "page_background").mkdir()
-        (d / "page_background" / "background.jpg").write_bytes(b"jpg")
+        (d / "page_picture").mkdir()
+        (d / "page_picture" / "picture.jpg").write_bytes(b"jpg")
+        (d / "page_picture" / "picture_hd.png").write_bytes(b"png")
         with mock.patch.dict(os.environ, {"NEWSDESK_CONFIG_DIR": str(d)}):
             out = build_site.build(self.tmp / "site")[2]
-        self.assertEqual((out / "page_background" / "background.jpg").read_bytes(), b"jpg")
-        self.assertIn("page_background/background.jpg", (out / "pagebg.css").read_text())
+        self.assertEqual((out / "page_picture" / "picture_hd.png").read_bytes(), b"png")
+        self.assertTrue((out / "pagepic.js").is_file() and (out / "pagepic.css").is_file())
         for page in ("index.html", "newspaper-list/index.html", "legal/terms.html", "legal/privacy.html"):
-            self.assertIn("pagebg.css", (out / page).read_text(), page)
+            text = (out / page).read_text()
+            self.assertIn("pagepic.js", text, page)
+            self.assertIn("pagepic.css", text, page)
