@@ -1,4 +1,4 @@
-# Soso Jojo News Desk
+# RC News Desk
 
 A static front page of news tiles built from newspaper RSS feeds. A Python script fetches the headlines, a scheduler
 refreshes them, and the site is rebuilt and published to GitHub Pages. Each tile shows image, headline, source, time
@@ -104,7 +104,7 @@ A story is looked up by its feed tags (a tag such as `Sports,Cricket` counts as 
 ## Home page and section tabs
 
 - **Home** (`/`) shows the refresh controls (Refresh, Last/Next Refresh, "Fetch stories from", "Stories per section") and the Today's Picks panels (see Panel tiers below); there is no row of section buttons. Picks change on every page load, after a refresh, and with each panel's Shuffle button.
-- **Section pages** (`/?section=<key>`) hold the filters, the Newspapers panel and the stories, and show nothing about refreshing. The headline reads "Soso Jojo News Desk – {Section}" and links back to Home.
+- **Section pages** (`/?section=<key>`) hold the filters, the Newspapers panel and the stories, and show nothing about refreshing. The headline reads "RC News Desk – {Section}" and links back to Home.
 - Clicking a panel's title (or *Open section*) opens that section in its own browser tab (named `rcnd-<key>`); if that tab is already open it is just brought forward. A new tab starts with default filters; each tab keeps its filters in its URL and its own sessionStorage, so reloads restore them and tabs never affect each other.
 
 ## Repeated headlines

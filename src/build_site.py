@@ -27,9 +27,6 @@ def build(out_dir=None, web_dir=None):
     papers = config.public_newspapers(newspapers)
     (out / "sections.json").write_text(json.dumps(config.public_sections(sections), ensure_ascii=False, separators=(",", ":")))
     (out / "papers.json").write_text(json.dumps(papers, ensure_ascii=False, separators=(",", ":")))
-    pic = config.config_dir() / "page_picture"                     # the picture after the title (external_config/page_picture/)
-    if pic.is_dir():
-        shutil.copytree(pic, out / "page_picture", dirs_exist_ok=True)
     backgrounds.build(out, {s["key"] for s in sections})     # image sets from external_config/backgrounds/
     todo = legal_pages.build(out, config.load_legal())          # Terms, Privacy, Code of Ethics, Takedown from src/legal/ + external_config/legal.json
     if todo:
