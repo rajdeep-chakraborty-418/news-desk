@@ -618,12 +618,11 @@ function render() {
   $("rcount").textContent = !total ? "0 matching articles"
     : shown.length ? `Showing ${from}–${from + shown.length - 1} of ${total} matching articles` : `0 of ${total} matching articles`;
   const quick = $("rquick"); quick.replaceChildren();
-  const blocks = [];                                                 // 1–100, 101–200, 201–300 ... as far as the list goes, then All
+  const blocks = [[1, MAX]];                                         // All first (leftmost), then 1–100, 101–200, 201–300 ... as far as the list goes
   for (let a = 1; a <= total; a += 100) blocks.push([a, Math.min(a + 99, MAX)]);
-  blocks.push([1, MAX]);
   blocks.forEach(([a, b], n) => {
     const btn = document.createElement("button"); btn.type = "button";
-    btn.textContent = n === blocks.length - 1 ? "All" : `${a}–${b}`;
+    btn.textContent = n === 0 ? "All" : `${a}–${b}`;
     btn.setAttribute("aria-pressed", a === from && b === to);
     btn.onclick = () => { state.from = a; state.to = b; render(); };
     quick.append(btn);
