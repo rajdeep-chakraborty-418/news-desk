@@ -78,18 +78,20 @@
     aside { position: static; order: -1; }
     #tree { max-height: 60vh; }
   }
-  .rangebar { position: sticky; top: var(--stickyh, 118px); z-index: 4; background: var(--bg); padding: 8px 0 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 14px; font: 13px system-ui, sans-serif; color: var(--muted); }
+  .rangebar { margin-left: auto; flex: 1 1 380px; max-width: 700px; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 12px; font: 13px system-ui, sans-serif; color: var(--muted); }   /* top right of the section header */
+  .rangebar[hidden] { display: none; }
   .rangebar label { display: inline-flex; align-items: center; gap: 6px; }
   .rangebar input[type=number] { width: 74px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; }
-  .rangebar .quick { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+  .rangebar .quick { display: inline-flex; flex-wrap: nowrap; gap: 6px; max-width: 100%; overflow-x: auto; padding-bottom: 2px; }    /* one scrollable row, so the frozen header stays short */
+  .rangebar .quick button { flex: none; }
   .rangebar .quick button { padding: 3px 10px; font-size: 12px; border-radius: 999px; }
-  .rangebar .rcount { margin-left: auto; }
+  .rangebar .rcount { margin-left: 0; }
   /* Section pages: the title bar, filters and search stay on screen while the articles scroll (not on Home, not on small screens) */
   body[data-mode="section"] #stickytop { position: sticky; top: 0; z-index: 6; background: var(--bg); }
   body[data-mode="section"] header { padding: 10px 0 6px; }
   body[data-mode="section"] h1 { font-size: clamp(22px, 3.2vw, 30px); }
   body[data-mode="section"] .controls { padding: 8px 0 8px; }
-  @media (max-width: 700px) { body[data-mode="section"] #stickytop, .rangebar { position: static; } aside { top: 10px; } }
+  @media (max-width: 700px) { body[data-mode="section"] #stickytop { position: static; } aside { top: 10px; } }
   .viewbox { display: inline-flex; gap: 0; }
   .viewbox button { padding: 3px 12px; font-size: 12px; border-radius: 0; }
   .viewbox button:first-child { border-radius: 999px 0 0 999px; }
@@ -125,6 +127,17 @@
     <div class="hright" id="enbox" hidden>
       <button class="enbtn" id="en" type="button" aria-pressed="false" title="Show the headlines translated into English where a translation is available">Show in English</button>
     </div>
+    <div class="rangebar" id="rangebar" role="group" aria-label="Range of articles to show">
+      <span>Show articles</span>
+      <label>From <input type="number" id="rfrom" min="1" inputmode="numeric" aria-label="First article number"></label>
+      <label>To <input type="number" id="rto" min="1" inputmode="numeric" aria-label="Last article number"></label>
+      <span class="quick" id="rquick"></span>
+      <span class="viewbox" id="viewbox" role="group" aria-label="Article layout">
+        <button type="button" data-view="grid" aria-pressed="true" title="Large view: picture cards">▦ Large</button>
+        <button type="button" data-view="list" aria-pressed="false" title="List view: one compact row per article">☰ List</button>
+      </span>
+      <span class="rcount" id="rcount"></span>
+    </div>
     <div class="hright" id="homeonly">
       <div class="updated" id="updated" aria-live="polite">
         <div class="ulead"><span class="udot" id="udot" aria-hidden="true"></span><span id="lastrefresh">Checking for the latest update…</span></div>
@@ -151,17 +164,6 @@
 
   <div class="layout" id="sectionview" hidden>
     <div>
-      <div class="rangebar" id="rangebar" role="group" aria-label="Range of articles to show">
-        <span>Show articles</span>
-        <label>From <input type="number" id="rfrom" min="1" inputmode="numeric" aria-label="First article number"></label>
-        <label>To <input type="number" id="rto" min="1" inputmode="numeric" aria-label="Last article number"></label>
-        <span class="quick" id="rquick"></span>
-        <span class="viewbox" id="viewbox" role="group" aria-label="Article layout">
-          <button type="button" data-view="grid" aria-pressed="true" title="Large view: picture cards">▦ Large</button>
-          <button type="button" data-view="list" aria-pressed="false" title="List view: one compact row per article">☰ List</button>
-        </span>
-        <span class="rcount" id="rcount"></span>
-      </div>
       <main class="grid" id="grid" aria-live="polite"></main>
     </div>
     <aside id="side">

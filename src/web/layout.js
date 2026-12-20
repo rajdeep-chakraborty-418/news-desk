@@ -40,7 +40,7 @@ const Layout = (() => {
     document.title = label ? "RC News Desk – " + label : "RC News Desk";
     if (home) $("homelink").removeAttribute("href"); else { $("homelink").href = location.pathname; window.name = "rcnd-" + section; }
     for (const id of ["homeonly", "homeview"]) $(id).hidden = !home;      // landing page only
-    for (const id of ["filters", "sectionview", "reset"]) $(id).hidden = home;
+    for (const id of ["filters", "sectionview", "reset", "rangebar"]) $(id).hidden = home;
     $("footnote").hidden = !home;
     const top = $("stickytop");                                            // its height (header + filters) is where the range bar and the sidebar stick
     const setH = () => document.documentElement.style.setProperty("--stickyh", Math.ceil(top.getBoundingClientRect().height) + "px");

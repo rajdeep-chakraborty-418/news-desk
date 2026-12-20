@@ -510,7 +510,9 @@ class WebUITest(BrowserBase):
             self.assertIsNotNone(box, sel)
             self.assertTrue(0 <= box["y"] < 220, (sel, box))                      # still at the top of the window
         bar, top = self.page.locator("#rangebar").bounding_box(), self.page.locator("#stickytop").bounding_box()
-        self.assertGreaterEqual(bar["y"] + 1, top["y"] + top["height"])           # the range bar sits under the filters, not over them
+        title = self.page.locator("h1").bounding_box()
+        self.assertLessEqual(bar["y"] + bar["height"], top["y"] + top["height"] + 1)   # the range bar is inside the frozen top block ...
+        self.assertGreater(bar["x"], title["x"] + title["width"])                      # ... on the right of the section title
         self.page.click("#viewbox button[data-view=list]")                        # and its buttons work while scrolled
         self.assertEqual(self.page.locator("#grid.list").count(), 1)
         self.page.click("#viewbox button[data-view=grid]")
