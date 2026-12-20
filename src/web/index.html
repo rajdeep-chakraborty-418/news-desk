@@ -88,7 +88,11 @@
   .rangebar .rcount { margin-left: 0; }
   /* Section pages: the title bar, filters and search stay on screen while the articles scroll (not on Home, not on small screens) */
   body[data-mode="section"] #stickytop { position: sticky; top: 0; z-index: 6; background: var(--bg); }
-  body[data-mode="section"] header { padding: 10px 0 6px; }
+  body[data-mode="section"] header { padding: 10px 0 6px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 620px); gap: 4px 24px; align-items: start; }
+  body[data-mode="section"] header .brand { grid-column: 1; grid-row: 1; }
+  body[data-mode="section"] header .rangebar { grid-column: 2; grid-row: 1; margin: 0; max-width: none; justify-content: flex-end; min-width: 0; }
+  body[data-mode="section"] header .hright { grid-column: 1 / -1; }
+  @media (max-width: 900px) { body[data-mode="section"] header { display: flex; } }
   body[data-mode="section"] h1 { font-size: clamp(22px, 3.2vw, 30px); }
   body[data-mode="section"] .controls { padding: 8px 0 8px; }
   @media (max-width: 700px) { body[data-mode="section"] #stickytop { position: static; } aside { top: 10px; } }
